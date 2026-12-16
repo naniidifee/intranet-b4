@@ -167,6 +167,75 @@ class ClaseHorarioForm(forms.ModelForm):
     def clean_curso(self):
         return self.cleaned_data["curso"].strip()
 
+    # ===== Cruces de docente y sala (M6 / HU08) =====
+    # Un docente o una sala no puede estar en dos cursos distintos el mismo
+    # día y bloque. Si es la misma asignatura se permite: es una clase
+    # conjunta (ej. TALLER ELECTIVO con varios cursos y los mismos docentes).
+    # Docente y sala pueden traer varios nombres ("SA / JBA", "MAT4,MAT9"):
+    # se compara cada nombre por separado.
+    def clean(self):
+        datos = super().clean()
+        curso = datos.get("curso")
+        dia = datos.get("dia")
+        bloque = datos.get("bloque")
+        if not (curso and dia and bloque):
+            return datos
+
+        asignatura = (datos.get("asignatura") or "").strip().casefold()
+        segmento = datos.get("segmento") or "completo"
+        segmentos = (
+            {"completo", "primera_mitad", "segunda_mitad"}
+            if segmento == "completo"
+            else {"completo", segmento}
+        )
+        docentes = _nombres(datos.get("docente"), "/")
+        salas = _nombres(datos.get("sala"), ",/")
+
+        otras_clases = (
+            ClaseHorario.objects
+            .filter(dia=dia, bloque=bloque, segmento__in=segmentos)
+            .exclude(curso__iexact=curso)
+            .exclude(pk=self.instance.pk)
+        )
+
+        for otra in otras_clases:
+            if otra.asignatura.strip().casefold() == asignatura:
+                continue  # clase conjunta
+
+            docente_comun = docentes.keys() & _nombres(otra.docente, "/").keys()
+            if docente_comun:
+                nombres = ", ".join(sorted(docentes[n] for n in docente_comun))
+                self.add_error(
+                    "docente",
+                    f"{nombres} ya tiene clase con "
+                    f"{otra.curso} ({otra.asignatura}) el {otra.get_dia_display()} "
+                    f"en este bloque.",
+                )
+                break
+
+            sala_comun = salas.keys() & _nombres(otra.sala, ",/").keys()
+            if sala_comun:
+                nombres = ", ".join(sorted(salas[n] for n in sala_comun))
+                self.add_error(
+                    "sala",
+                    f"La sala {nombres} ya está ocupada por "
+                    f"{otra.curso} ({otra.asignatura}) el {otra.get_dia_display()} "
+                    f"en este bloque.",
+                )
+                break
+
+        return datos
+
+
+def _nombres(texto, separadores):
+    """Separa "SA / JBA" o "MAT4,MAT9" en {"SA": "SA", "JBA": "JBA"}.
+    La clave va en mayúsculas para comparar; el valor es el nombre original."""
+    texto = texto or ""
+    for separador in separadores:
+        texto = texto.replace(separador, "|")
+    return {parte.strip().upper(): parte.strip() for parte in texto.split("|") if parte.strip()}
+# ===== Cruces de docente y sala (M6 / HU08) =====
+
 class HorarioArchivoForm(forms.Form):
     """Sube el horario de un curso como PDF o imagen (PNG/JPG)."""
 
