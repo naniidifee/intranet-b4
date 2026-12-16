@@ -25,5 +25,12 @@ urlpatterns = [
     path('', include('intranet.urls')),
     path('',include('usuarios.urls')),
     path("", include("portales.urls")),
-    
-]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+]
+
+# ===== Archivos subidos (media) =====
+# Django sirve /media/ solo en desarrollo (DEBUG=True).
+# En el servidor, los archivos de media los debe servir el servidor web.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# ===== Archivos subidos (media) =====
