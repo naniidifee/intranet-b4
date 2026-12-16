@@ -102,5 +102,26 @@ urlpatterns = [
         views.horario_docente,
         name="horario_docente",
     ),
-    
+    # ===== Importar horarios desde PDF de aSc (M9) =====
+    path(
+        "administrador/horarios/importar-pdf/",
+        views.importar_horario_pdf,
+        name="importar_horario_pdf",
+    ),
+    path(
+        "administrador/horarios/importar-pdf/vista-previa/",
+        views.vista_previa_importacion,
+        name="vista_previa_importacion",
+    ),
+    path(
+        "administrador/horarios/importar-pdf/confirmar/",
+        views.confirmar_importacion,
+        name="confirmar_importacion",
+    ),
+    path(
+        "administrador/horarios/importar-pdf/cancelar/",
+        views.cancelar_importacion,
+        name="cancelar_importacion",
+    ),
+    # ===== Importar horarios desde PDF de aSc (M9) =====
 ]

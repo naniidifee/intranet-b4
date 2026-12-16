@@ -1,0 +1,195 @@
+{% extends "portales/base_administrador.html" %}
+
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}">
+{% endblock %}
+
+{% block title %}Vista previa de la importación{% endblock %}
+
+{% block contenido_admin %}
+<section class="admin-listado gestion-horarios importacion-asc">
+
+    {# ===== Resumen de la importación ===== #}
+    {# Totales, archivo leído y botones para confirmar o cancelar. #}
+    <div class="utp-seccion-cabecera">
+        <h2>Vista previa: {{ nombre_archivo }}</h2>
+    </div>
+
+    <ul class="importacion-resumen">
+        <li><strong>{{ total_cursos }}</strong> cursos</li>
+        <li><strong>{{ total_clases }}</strong> clases (una por bloque)</li>
+        <li><strong>{{ avisos|length }}</strong> avisos para revisar</li>
+    </ul>
+
+    {% if cursos_reemplazados %}
+        <p class="importacion-alerta">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            {{ cursos_reemplazados }} de estos cursos ya tienen clases en el sistema:
+            al confirmar, sus clases se <strong>reemplazarán</strong> por las del PDF.
+        </p>
+    {% endif %}
+
+    <div class="importacion-acciones">
+        <form method="post" action="{% url 'confirmar_importacion' %}">
+            {% csrf_token %}
+            <button type="submit" class="utp-boton"
+                    onclick="return confirm('¿Guardar los horarios de {{ total_cursos }} cursos?')">
+                <i class="fa-solid fa-check"></i>
+                Confirmar e importar
+            </button>
+        </form>
+        <form method="post" action="{% url 'cancelar_importacion' %}">
+            {% csrf_token %}
+            <button type="submit" class="utp-boton secundario">
+                <i class="fa-solid fa-xmark"></i>
+                Cancelar
+            </button>
+        </form>
+    </div>
+    {# ===== Resumen de la importación ===== #}
+
+    {# ===== Cambios en los bloques horarios ===== #}
+    {# Los bloques del sistema se ajustan a los del PDF (no se borra ninguno). #}
+    {% if cambios_bloques or bloques_sin_usar %}
+        <details class="importacion-detalle" open>
+            <summary>Cambios en los bloques horarios ({{ cambios_bloques|length }})</summary>
+            {% if cambios_bloques %}
+                <table class="tabla-usuarios">
+                    <thead>
+                        <tr><th>Bloque</th><th>Acción</th><th>Antes</th><th>Después</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for cambio in cambios_bloques %}
+                            <tr>
+                                <td>{{ cambio.nombre }}</td>
+                                <td>{% if cambio.accion == "crear" %}Se crea{% else %}Se actualiza{% endif %}</td>
+                                <td>{{ cambio.antes|default:"—" }}</td>
+                                <td>{{ cambio.despues }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+            {% if bloques_sin_usar %}
+                <p class="importacion-alerta">
+                    Estos bloques del sistema no están en el PDF y se dejarán igual:
+                    {% for bloque in bloques_sin_usar %}{{ bloque }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+                    Revisa que no se superpongan con los nuevos.
+                </p>
+            {% endif %}
+        </details>
+    {% endif %}
+    {# ===== Cambios en los bloques horarios ===== #}
+
+    {# ===== Avisos para revisar ===== #}
+    {# Clases con datos incompletos y nombres que se unieron automáticamente. #}
+    {% if avisos or unidas %}
+        <details class="importacion-detalle">
+            <summary>Avisos para revisar ({{ avisos|length }})</summary>
+            {% if avisos %}
+                <table class="tabla-usuarios">
+                    <thead>
+                        <tr><th>Curso</th><th>Día</th><th>Bloques</th><th>Asignatura</th><th>Motivo</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for aviso in avisos %}
+                            <tr>
+                                <td>{{ aviso.curso }}</td>
+                                <td>{{ aviso.dia }}</td>
+                                <td>{{ aviso.bloques }}</td>
+                                <td>{{ aviso.asignatura }}</td>
+                                <td>{{ aviso.motivo }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+            {% if unidas %}
+                <p>
+                    Estos nombres venían cortados en dos líneas y se unieron automáticamente:
+                    {{ unidas|join:", " }}.
+                </p>
+            {% endif %}
+            <p>Después de importar puedes corregir cualquier clase desde la gestión de horarios.</p>
+        </details>
+    {% endif %}
+    {# ===== Avisos para revisar ===== #}
+
+    {# ===== Horario del curso elegido ===== #}
+    {# Misma grilla que la gestión de horarios, con los datos del PDF. #}
+    <form method="get" class="utp-toolbar-filtros importacion-selector">
+        <label for="curso-previa">Ver curso:</label>
+        <select id="curso-previa" name="curso" onchange="this.form.submit()">
+            {% for opcion in cursos %}
+                <option value="{{ opcion.codigo }}" {% if opcion.codigo == curso_seleccionado %}selected{% endif %}>
+                    {{ opcion.etiqueta }}
+                </option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit">Ver</button></noscript>
+    </form>
+
+    <header class="horario-titulo-utp">
+        <h2>Horario — {{ curso_seleccionado }}</h2>
+        <p>Vista previa (todavía no se ha guardado)</p>
+    </header>
+
+    <div class="tabla-horario-scroll">
+        <table class="horario-semanal">
+            <thead>
+                <tr>
+                    <th>Bloque</th>
+                    <th>Lunes</th>
+                    <th>Martes</th>
+                    <th>Miércoles</th>
+                    <th>Jueves</th>
+                    <th>Viernes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in matriz %}
+                    {% if fila.tipo == "clase" %}
+                        <tr>
+                            <th class="horario-bloque">
+                                Bloque {{ fila.numero }}
+                                <small>{{ fila.inicio }}–{{ fila.fin }}</small>
+                            </th>
+                            {% for dia in fila.dias %}
+                                <td>
+                                    {% for clase in dia.clases %}
+                                        <article class="clase-card modalidad-{{ clase.modalidad_css }}{% if clase.revisar %} clase-revisar{% endif %}">
+                                            <strong>{{ clase.asignatura }}</strong>
+                                            <span>{{ fila.inicio }}–{{ fila.fin }}</span>
+                                            {% if clase.docente %}<span>{{ clase.docente }}</span>{% endif %}
+                                            {% if clase.sala %}<span>{{ clase.sala }}</span>{% endif %}
+                                            {% if clase.grupo_etiqueta %}
+                                                <small class="clase-tipo">{{ clase.grupo_etiqueta }}</small>
+                                            {% endif %}
+                                            <small class="clase-tipo">{{ clase.tipo_etiqueta }}</small>
+                                            {% if clase.revisar %}
+                                                <small class="clase-tipo">Revisar</small>
+                                            {% endif %}
+                                        </article>
+                                    {% empty %}
+                                        <span class="celda-vacia">—</span>
+                                    {% endfor %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="horario-pausa">
+                                {{ fila.tipo_etiqueta }} · {{ fila.inicio }}–{{ fila.fin }}
+                            </td>
+                        </tr>
+                    {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {# ===== Horario del curso elegido ===== #}
+</section>
+{% endblock %}
