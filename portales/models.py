@@ -53,6 +53,28 @@ class BloqueHorario(models.Model):
         if self.tipo == "clase" and not self.numero:
             raise ValidationError("Los bloques de clase deben tener un número.")
 
+        # ===== Bloques superpuestos (M8) =====
+        # En una misma jornada, dos bloques no pueden cruzarse en horario.
+        # Bloques seguidos (uno termina 09:15 y el otro empieza 09:15) sí se permiten.
+        if self.hora_inicio and self.hora_fin and self.jornada:
+            superpuesto = (
+                BloqueHorario.objects
+                .filter(
+                    jornada=self.jornada,
+                    hora_inicio__lt=self.hora_fin,
+                    hora_fin__gt=self.hora_inicio,
+                )
+                .exclude(pk=self.pk)
+                .first()
+            )
+
+            if superpuesto:
+                raise ValidationError(
+                    f"Se superpone con {superpuesto} en la jornada "
+                    f"{self.get_jornada_display()}."
+                )
+        # ===== Bloques superpuestos (M8) =====
+
     def __str__(self):
         if self.numero:
             etiqueta = f"Bloque {self.numero}"
@@ -101,7 +123,8 @@ class ClaseHorario(models.Model):
         related_name="clases",
     )
     asignatura = models.CharField(max_length=100)
-    docente = models.CharField(max_length=100)
+    # 200 caracteres: en aSc una clase puede tener muchos docentes ("SA / JBA / NXG / ...")
+    docente = models.CharField(max_length=200)
     sala = models.CharField(max_length=50, blank=True)
     tipo = models.CharField(
         max_length=20,
@@ -136,6 +159,49 @@ class ClaseHorario(models.Model):
         ]
         verbose_name = "clase de horario"
         verbose_name_plural = "clases de horario"
+
+    # ===== Grupos y segmentos que se pisan (M7) =====
+    # Dos clases del mismo curso, día y bloque chocan si se cruzan en el
+    # grupo Y en el tiempo a la vez:
+    #   - grupo: "Curso completo" cruza con todos; A con A; A no cruza con B.
+    #   - tiempo: "Bloque completo" cruza con todo; 1ª mitad no cruza con 2ª mitad.
+    # Así se permite, por ejemplo, Grupo A y Grupo B en el mismo bloque.
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if not (self.curso and self.dia and self.bloque_id):
+            return
+
+        grupos = (
+            {"todos", "A", "B"} if self.grupo == "todos"
+            else {"todos", self.grupo}
+        )
+        segmentos = (
+            {"completo", "primera_mitad", "segunda_mitad"}
+            if self.segmento == "completo"
+            else {"completo", self.segmento}
+        )
+
+        choque = (
+            ClaseHorario.objects
+            .filter(
+                curso__iexact=self.curso.strip(),
+                dia=self.dia,
+                bloque_id=self.bloque_id,
+                grupo__in=grupos,
+                segmento__in=segmentos,
+            )
+            .exclude(pk=self.pk)
+            .first()
+        )
+
+        if choque:
+            raise ValidationError(
+                f"Choca con {choque.asignatura} "
+                f"({choque.get_grupo_display()}, {choque.get_segmento_display()}) "
+                f"del {choque.curso} el {choque.get_dia_display()} en este bloque."
+            )
+    # ===== Grupos y segmentos que se pisan (M7) =====
 
     def __str__(self):
         return f"{self.curso} - {self.get_dia_display()} - {self.asignatura}"
