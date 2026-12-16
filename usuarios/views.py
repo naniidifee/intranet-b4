@@ -8,10 +8,10 @@ from django.views.decorators.http import require_POST
 
 from .forms import CrearUsuarioForm, EditarPerfilUsuarioForm, SolicitudRecuperacionForm
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
+from correo_avb.services import enviar_correo_avb
 
 # Create your views here.
 
@@ -107,19 +107,22 @@ def resolver_solicitud_recuperacion(request, solicitud_id):
         )
         enlace = request.build_absolute_uri(ruta)
 
-        send_mail(
-            subject="Recuperación de contraseña",
-            message=(
+        enviado, detalle = enviar_correo_avb(
+            destinatarios=[solicitud.correo],
+            asunto="Recuperación de contraseña",
+            cuerpo=(
                 f"Hola {solicitud.nombre_completo},\n\n"
                 "El administrador aprobó tu solicitud. "
                 "Usa este enlace para crear una contraseña nueva:\n\n"
                 f"{enlace}\n\n"
                 "Si no solicitaste este cambio, contacta al liceo."
             ),
-            from_email=None,
-            recipient_list=[solicitud.correo],
-            fail_silently=False,
         )
+
+        # Si el correo no sale, la solicitud sigue pendiente para reintentar.
+        if not enviado:
+            messages.error(request, detalle)
+            return redirect("listar_solicitudes_recuperacion")
 
         solicitud.estado = "aprobada"
         solicitud.save(update_fields=["estado"])
