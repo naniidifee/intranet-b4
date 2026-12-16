@@ -11,6 +11,8 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 import os
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -23,13 +25,28 @@ load_dotenv(BASE_DIR / '.env')
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY')
+# ===== Configuración leída desde .env =====
+# los valores sensibles o que cambian entre el computador
+# de desarrollo y el servidor se leen del archivo .env (ver .env.example).
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Clave secreta: obligatoria. Si falta, se detiene con un mensaje claro.
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured(
+        "Falta SECRET_KEY en el archivo .env. Copia .env.example como .env "
+        "y genera una clave nueva."
+    )
 
-ALLOWED_HOSTS = []
+# Modo depuración: por seguridad es False si no se indica en .env.
+DEBUG = os.getenv("DEBUG", "False").strip().lower() in ("true", "1", "si", "sí")
+
+# Dominios permitidos, separados por coma. Ejemplo: localhost,127.0.0.1
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+]
+# ===== Configuración leída desde .env =====
 
 
 # Application definition
@@ -108,7 +125,8 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-LANGUAGE_CODE = 'es'
+# Español de Chile 
+LANGUAGE_CODE = 'es-cl'
 
 TIME_ZONE = 'America/Santiago'
 
@@ -121,11 +139,24 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = '/static/'
+# Carpeta donde collectstatic reúne los estáticos al publicar.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-# Email
+# ===== Seguridad al publicar =====
+# con DEBUG=False (servidor) las cookies de sesión y CSRF
+# solo viajan por HTTPS y el navegador no "adivina" tipos de archivo.
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+# ===== Seguridad al publicar =====
+
+# ===== Correo =====
+# si GMAIL_USUARIO y GMAIL_CONTRASENA_APLICACION están en .env,
+# los correos se envían por Gmail; si no, se muestran en la consola.
 GMAIL_USUARIO = os.getenv("GMAIL_USUARIO", "")
 EMAIL_HOST_PASSWORD = os.getenv("GMAIL_CONTRASENA_APLICACION", "").replace(" ", "")
 if GMAIL_USUARIO and EMAIL_HOST_PASSWORD:
@@ -137,9 +168,11 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_USE_SSL = False
 EMAIL_HOST_USER = GMAIL_USUARIO
-DEFAULT_FROM_EMAIL = f"AVB INTRANET <{GMAIL_USUARIO}>" if GMAIL_USUARIO else "webmaster@localhost"
+# Remitente único (antes estaba definido dos veces y el segundo anulaba al de Gmail).
+DEFAULT_FROM_EMAIL = (
+    f"AVB INTRANET <{GMAIL_USUARIO}>" if GMAIL_USUARIO
+    else "intranet@liceoavb.local"
+)
 CORREO_RESPONDER_A = GMAIL_USUARIO
 CORREO_LIMITE_DIARIO = 500
-
-# En desarrollo, muestra los correos en la consola del servidor.
-DEFAULT_FROM_EMAIL = "intranet@liceoavb.local"
+# ===== Correo =====
