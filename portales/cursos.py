@@ -68,6 +68,27 @@ def etiqueta_curso(codigo):
     return etiqueta
 
 
+# ===== Nivel y especialidad de un curso =====
+# Funciones que antes estaban repetidas en portales/views.py.
+# nivel_de_curso("3B 510") -> "3"
+# especialidad_de_curso("3B 510") o ("3° Medio B") -> "Turismo"
+def nivel_de_curso(nombre):
+    coincidencia = re.match(r"^\s*([1-4])", nombre)
+    return coincidencia.group(1) if coincidencia else ""
+
+
+def especialidad_de_curso(nombre):
+    coincidencia = re.match(
+        r"^\s*[1-4]\s*(?:°?\s*medio\s*)?([A-J])",
+        nombre,
+        re.IGNORECASE,
+    )
+    if not coincidencia:
+        return "Formación General"
+    return ESPECIALIDADES_TP.get(coincidencia.group(1).upper(), "Formación General")
+# ===== Nivel y especialidad de un curso =====
+
+
 def _construir_opciones():
     """Opciones agrupadas por nivel: el valor guardado es el código ('3B 510')."""
     grupos = []
@@ -83,3 +104,16 @@ def _construir_opciones():
 
 # Lista lista para usar en un campo de formulario (con opción vacía al inicio)
 CURSOS_CHOICES = [("", "Selecciona un curso")] + _construir_opciones()
+
+
+# ===== Código de curso desde texto escrito a mano =====
+# Convierte "1c510" o "1C  510" al código del catálogo ("1C 510").
+# Si no se reconoce, devuelve None.
+def codigo_de_curso(texto):
+    limpio = "".join((texto or "").split()).casefold()
+    for codigo in CURSOS_CATALOGO:
+        if "".join(codigo.split()).casefold() == limpio:
+            return codigo
+    return None
+# ===== Código de curso desde texto escrito a mano =====
+

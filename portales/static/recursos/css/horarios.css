@@ -1626,3 +1626,68 @@
   color: #64748b;
   font-size: 0.82rem;
 }
+
+/* ===== Importación de horarios desde PDF de aSc (M9) ===== */
+/* Resumen, avisos y botones de la vista previa de importación. */
+.importacion-asc .utp-boton {
+    border: none;
+    cursor: pointer;
+    font: inherit;
+}
+
+.importacion-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0;
+    margin: 0.5rem 0 1rem;
+    list-style: none;
+}
+
+.importacion-resumen li {
+    padding: 0.55rem 1rem;
+    border-radius: 12px;
+    background: #f1f5f9;
+    color: #0a1628;
+}
+
+.importacion-alerta {
+    padding: 0.7rem 1rem;
+    border-left: 4px solid #f5a800;
+    border-radius: 8px;
+    background: #fff8e6;
+    color: #4a3b00;
+}
+
+.importacion-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.importacion-detalle {
+    margin: 1rem 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.importacion-detalle summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #0a1628;
+}
+
+.importacion-selector {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0.75rem;
+}
+
+.clase-card.clase-revisar {
+    outline: 2px dashed #f5a800;
+}
+/* ===== Importación de horarios desde PDF de aSc (M9) ===== */

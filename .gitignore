@@ -1,5 +1,36 @@
-#VARIABLE DE ENTORNO CONTIENE LA SECRET KEY
+# ===== Archivos que NO se versionan =====
+# datos locales, secretos, archivos generados y del editor.
+# Cada integrante tiene su propia copia en su equipo; no deben subirse a GitHub.
+
+# --- Secretos y variables de entorno (SECRET_KEY, correo) ---
 .env
 
-# Archivos subidos por los usuarios (horarios en PDF/PNG)
+# --- Base de datos local (contiene datos personales y contraseñas) ---
+db.sqlite3
+db.sqlite3-journal
+
+# --- Archivos subidos por los usuarios (horarios PDF/PNG, imágenes de noticias) ---
 media/
+
+# --- Archivos generados por Python ---
+__pycache__/
+*.py[cod]
+
+# --- Estáticos recopilados con collectstatic ---
+staticfiles/
+
+# --- Entornos virtuales ---
+.venv/
+venv/
+env/
+
+# --- Editores e IDE ---
+.vscode/
+.idea/
+*.swp
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
+# ===== Archivos que NO se versionan =====

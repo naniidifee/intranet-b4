@@ -66,7 +66,7 @@
             </a>
 
         </nav>
-            <form method="post" action="{% url 'cerrar_sesion_estudiante' %}" class="salir-estudiante">
+            <form method="post" action="{% url 'logout' %}" class="salir-estudiante">
                 {% csrf_token %}
                 <button type="submit">
                     <i class="fa-solid fa-right-from-bracket"></i>
@@ -121,7 +121,10 @@
                 <span class="horario-etiqueta">Lunes a viernes</span>
             </div>
 
-            {% if archivo_horario %}
+            {# ===== Horario en archivo o grilla ===== #}
+            {# Si el curso tiene clases cargadas se muestra la grilla; el archivo #}
+            {# subido solo se muestra completo cuando todavía no hay clases. #}
+            {% if archivo_horario and not bloques %}
                 <div class="horario-archivo-visor">
                     <div class="horario-archivo-barra">
                         <span>
@@ -223,7 +226,19 @@
                     </tbody>
                 </table>
             </div>
+
+            {% if archivo_horario %}
+                <div class="horario-archivo-acciones">
+                    <a href="{% url 'ver_horario_archivo' archivo_horario.pk %}" target="_blank" rel="noopener">
+                        <i class="fa-solid fa-up-right-from-square"></i> Ver horario original
+                    </a>
+                    <a href="{% url 'ver_horario_archivo' archivo_horario.pk %}?descargar=1">
+                        <i class="fa-solid fa-download"></i> Descargar
+                    </a>
+                </div>
             {% endif %}
+            {% endif %}
+            {# ===== Horario en archivo o grilla ===== #}
         </section>
 
         <section class="electividad-estudiante pagina-estudiante" id="mi-electividad">

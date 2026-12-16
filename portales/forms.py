@@ -1,11 +1,11 @@
 import os
 
-from intranet.models import Noticia
-
 from django import forms
 from django.utils import timezone
 
-from .cursos import CURSOS_CHOICES
+from usuarios.models import perfil
+
+from .cursos import CURSOS_CHOICES, codigo_de_curso
 from .models import BloqueHorario, ClaseHorario, HorarioArchivo, ReservaEspacio
 
 
@@ -96,9 +96,7 @@ class ClaseHorarioForm(forms.ModelForm):
             "segmento": "Parte del bloque",
         }
         widgets = {
-            "curso": forms.TextInput(attrs={"placeholder": "Ejemplo: 1° Medio A"}),
             "asignatura": forms.TextInput(attrs={"placeholder": "Asignatura"}),
-            "docente": forms.TextInput(attrs={"placeholder": "Nombre del docente"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -123,8 +121,120 @@ class ClaseHorarioForm(forms.ModelForm):
             label="Sala o espacio",
         )
 
+        # ===== Curso y docente desde listas =====
+        # Curso: lista de cursos del liceo. Docente: docentes registrados.
+        # Si la clase ya tenía un valor que no está en la lista (por ejemplo
+        # las iniciales que vienen del PDF de aSc), se agrega como opción para
+        # no perderlo al editar.
+        curso_actual = (self.instance.curso or "").strip()
+        opciones_curso = list(CURSOS_CHOICES)
+        if curso_actual:
+            codigo = codigo_de_curso(curso_actual)
+            if codigo:
+                self.initial.setdefault("curso", codigo)
+            else:
+                opciones_curso.append((curso_actual, f"{curso_actual} (nombre actual)"))
+
+        self.fields["curso"] = forms.ChoiceField(
+            choices=opciones_curso,
+            label="Curso",
+        )
+
+        docentes = (
+            perfil.objects
+            .filter(rol__nombre="Docente", usuario__is_active=True)
+            .exclude(nombre_completo="")
+            .order_by("nombre_completo")
+            .values_list("nombre_completo", flat=True)
+            .distinct()
+        )
+        opciones_docente = [("", "Selecciona un docente")] + [
+            (nombre, nombre) for nombre in docentes
+        ]
+        docente_actual = (self.instance.docente or "").strip()
+        if docente_actual and docente_actual not in dict(opciones_docente):
+            opciones_docente.insert(
+                1,
+                (docente_actual, f"{docente_actual} (nombre actual)"),
+            )
+
+        self.fields["docente"] = forms.ChoiceField(
+            choices=opciones_docente,
+            label="Profesor/a",
+        )
+        # ===== Curso y docente desde listas =====
+
     def clean_curso(self):
         return self.cleaned_data["curso"].strip()
+
+    # ===== Cruces de docente y sala (M6 / HU08) =====
+    # Un docente o una sala no puede estar en dos cursos distintos el mismo
+    # día y bloque. Si es la misma asignatura se permite: es una clase
+    # conjunta (ej. TALLER ELECTIVO con varios cursos y los mismos docentes).
+    # Docente y sala pueden traer varios nombres ("SA / JBA", "MAT4,MAT9"):
+    # se compara cada nombre por separado.
+    def clean(self):
+        datos = super().clean()
+        curso = datos.get("curso")
+        dia = datos.get("dia")
+        bloque = datos.get("bloque")
+        if not (curso and dia and bloque):
+            return datos
+
+        asignatura = (datos.get("asignatura") or "").strip().casefold()
+        segmento = datos.get("segmento") or "completo"
+        segmentos = (
+            {"completo", "primera_mitad", "segunda_mitad"}
+            if segmento == "completo"
+            else {"completo", segmento}
+        )
+        docentes = _nombres(datos.get("docente"), "/")
+        salas = _nombres(datos.get("sala"), ",/")
+
+        otras_clases = (
+            ClaseHorario.objects
+            .filter(dia=dia, bloque=bloque, segmento__in=segmentos)
+            .exclude(curso__iexact=curso)
+            .exclude(pk=self.instance.pk)
+        )
+
+        for otra in otras_clases:
+            if otra.asignatura.strip().casefold() == asignatura:
+                continue  # clase conjunta
+
+            docente_comun = docentes.keys() & _nombres(otra.docente, "/").keys()
+            if docente_comun:
+                nombres = ", ".join(sorted(docentes[n] for n in docente_comun))
+                self.add_error(
+                    "docente",
+                    f"{nombres} ya tiene clase con "
+                    f"{otra.curso} ({otra.asignatura}) el {otra.get_dia_display()} "
+                    f"en este bloque.",
+                )
+                break
+
+            sala_comun = salas.keys() & _nombres(otra.sala, ",/").keys()
+            if sala_comun:
+                nombres = ", ".join(sorted(salas[n] for n in sala_comun))
+                self.add_error(
+                    "sala",
+                    f"La sala {nombres} ya está ocupada por "
+                    f"{otra.curso} ({otra.asignatura}) el {otra.get_dia_display()} "
+                    f"en este bloque.",
+                )
+                break
+
+        return datos
+
+
+def _nombres(texto, separadores):
+    """Separa "SA / JBA" o "MAT4,MAT9" en {"SA": "SA", "JBA": "JBA"}.
+    La clave va en mayúsculas para comparar; el valor es el nombre original."""
+    texto = texto or ""
+    for separador in separadores:
+        texto = texto.replace(separador, "|")
+    return {parte.strip().upper(): parte.strip() for parte in texto.split("|") if parte.strip()}
+# ===== Cruces de docente y sala (M6 / HU08) =====
 
 class HorarioArchivoForm(forms.Form):
     """Sube el horario de un curso como PDF o imagen (PNG/JPG)."""
@@ -181,6 +291,35 @@ class HorarioArchivoForm(forms.Form):
     
         return horario
     
+# ===== Importar horarios desde PDF de aSc (M9) =====
+# Solo acepta el PDF original exportado desde aSc Horarios (con texto),
+# máximo 10 MB. La lectura del contenido la hace portales/importar_asc.py.
+class ImportarHorarioPDFForm(forms.Form):
+    TAMANO_MAXIMO = 10 * 1024 * 1024  # 10 MB
+
+    archivo = forms.FileField(
+        label="PDF de horarios exportado desde aSc Horarios",
+        widget=forms.ClearableFileInput(attrs={"accept": ".pdf,application/pdf"}),
+    )
+
+    def clean_archivo(self):
+        archivo = self.cleaned_data["archivo"]
+
+        if os.path.splitext(archivo.name)[1].lower() != ".pdf":
+            raise forms.ValidationError("El archivo debe ser un PDF.")
+
+        if archivo.size > self.TAMANO_MAXIMO:
+            raise forms.ValidationError("El archivo no puede superar los 10 MB.")
+
+        encabezado = archivo.read(5)
+        archivo.seek(0)
+        if encabezado != b"%PDF-":
+            raise forms.ValidationError("El contenido no corresponde a un PDF.")
+
+        return archivo
+# ===== Importar horarios desde PDF de aSc (M9) =====
+
+
 class SolicitudReservaForm(forms.Form):
     """Datos que envía un docente para pedir un espacio."""
 
@@ -234,38 +373,3 @@ class SolicitudReservaForm(forms.Form):
             raise forms.ValidationError("Ya tienes una solicitud para ese bloque.")
 
         return datos
-    
-class NoticiaForm(forms.ModelForm):
-    class Meta:
-        model = Noticia
-        fields = [
-            "titulo",
-            "categoria",
-            "descripcion",
-            "contenido",
-            "imagen",
-            "fecha",
-            "destacado",
-        ]
-
-        widgets = {
-            "titulo": forms.TextInput(attrs={
-                "placeholder": "Ej: Estudiantes de AVB ganan concurso regional",
-            }),
-            "descripcion": forms.Textarea(attrs={
-                "rows": 4,
-                "placeholder": "Resumen breve de la noticia...",
-            }),
-            "contenido": forms.Textarea(attrs={
-                "rows": 6,
-                "placeholder": "Desarrollo completo de la noticia...",
-            }),
-            "imagen": forms.ClearableFileInput(attrs={
-                "accept": "image/png,image/jpeg",
-            }),
-            "fecha": forms.DateInput(attrs={
-                "type": "date",
-            }),
-        }
-
-

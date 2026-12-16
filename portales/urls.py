@@ -58,21 +58,6 @@ urlpatterns = [
         name="ver_horario_archivo",
     ),
     path(
-        "estudiantes/cerrar-sesion/",
-        views.cerrar_sesion_estudiante,
-        name="cerrar_sesion_estudiante",
-    ),
-    path(
-        "administrador/noticias/",
-        views.gestion_noticias,
-        name="gestion_noticias",
-    ),
-    path(
-        "administrador/noticias/nueva/",
-        views.crear_noticia,
-        name="crear_noticia",
-    ),
-    path(
         "administrador/reservas/",
         views.gestionar_reservas,
         name="gestionar_reservas",
@@ -113,24 +98,30 @@ urlpatterns = [
         name="limpiar_horario_curso",
     ),
     path(
-        "administrador/noticias/<int:noticia_id>/editar/",
-        views.editar_noticia,
-        name="editar_noticia",
-    ),
-    path(
-        "administrador/noticias/<int:noticia_id>/estado/",
-        views.cambiar_estado_noticia,
-        name="cambiar_estado_noticia",
-    ),
-    path(
-        "administrador/noticias/<int:noticia_id>/eliminar/",
-        views.eliminar_noticia,
-        name="eliminar_noticia",
-    ),
-    path(
         "docente/mi-horario/",
         views.horario_docente,
         name="horario_docente",
     ),
-    
+    # ===== Importar horarios desde PDF de aSc (M9) =====
+    path(
+        "administrador/horarios/importar-pdf/",
+        views.importar_horario_pdf,
+        name="importar_horario_pdf",
+    ),
+    path(
+        "administrador/horarios/importar-pdf/vista-previa/",
+        views.vista_previa_importacion,
+        name="vista_previa_importacion",
+    ),
+    path(
+        "administrador/horarios/importar-pdf/confirmar/",
+        views.confirmar_importacion,
+        name="confirmar_importacion",
+    ),
+    path(
+        "administrador/horarios/importar-pdf/cancelar/",
+        views.cancelar_importacion,
+        name="cancelar_importacion",
+    ),
+    # ===== Importar horarios desde PDF de aSc (M9) =====
 ]
