@@ -4,7 +4,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.core.exceptions import ValidationError
 
-from portales.cursos import CURSOS_CHOICES
+from portales.cursos import CURSOS_CHOICES, codigo_de_curso
 from .models import Rol, perfil, SolicitudRecuperacion
 from .validators import MENSAJE_FORMATO_RUT, PATRON_RUT_HTML, validar_rut
 
@@ -136,9 +136,13 @@ class SolicitudRecuperacionForm(forms.ModelForm):
     def clean_curso(self):
         return self.cleaned_data["curso"].strip()
 
+# ===== Editar usuario =====
+# El curso se elige de la lista de cursos del liceo (no se escribe).
+# Si el curso guardado estaba escrito distinto ("1c510"), se preselecciona
+# el que corresponde ("1C 510"); si no existe en la lista, se agrega como opción.
 class EditarPerfilUsuarioForm(forms.ModelForm):
-    curso = forms.CharField(
-        max_length=25,
+    curso = forms.ChoiceField(
+        choices=CURSOS_CHOICES,
         required=False,
         label="Curso",
     )
@@ -150,3 +154,26 @@ class EditarPerfilUsuarioForm(forms.ModelForm):
             "nombre_completo": "Nombre completo",
             "rol": "Rol",
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        actual = (self.instance.curso or "").strip()
+        if actual and not self.is_bound:
+            codigo = codigo_de_curso(actual)
+            if codigo:
+                self.initial["curso"] = codigo
+            else:
+                self.fields["curso"].choices = list(CURSOS_CHOICES) + [
+                    (actual, f"{actual} (guardado, no está en la lista)")
+                ]
+                self.initial["curso"] = actual
+        elif actual and not codigo_de_curso(actual):
+            self.fields["curso"].choices = list(CURSOS_CHOICES) + [(actual, actual)]
+
+    def clean(self):
+        datos = super().clean()
+        rol = datos.get("rol")
+        if rol and rol.nombre == "Estudiante" and not datos.get("curso"):
+            self.add_error("curso", "Indica el curso del estudiante.")
+        return datos
+# ===== Editar usuario =====

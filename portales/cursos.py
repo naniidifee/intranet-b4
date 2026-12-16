@@ -104,3 +104,16 @@ def _construir_opciones():
 
 # Lista lista para usar en un campo de formulario (con opción vacía al inicio)
 CURSOS_CHOICES = [("", "Selecciona un curso")] + _construir_opciones()
+
+
+# ===== Código de curso desde texto escrito a mano =====
+# Convierte "1c510" o "1C  510" al código del catálogo ("1C 510").
+# Si no se reconoce, devuelve None.
+def codigo_de_curso(texto):
+    limpio = "".join((texto or "").split()).casefold()
+    for codigo in CURSOS_CATALOGO:
+        if "".join(codigo.split()).casefold() == limpio:
+            return codigo
+    return None
+# ===== Código de curso desde texto escrito a mano =====
+
