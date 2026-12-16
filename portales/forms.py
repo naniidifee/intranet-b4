@@ -3,7 +3,9 @@ import os
 from django import forms
 from django.utils import timezone
 
-from .cursos import CURSOS_CHOICES
+from usuarios.models import perfil
+
+from .cursos import CURSOS_CHOICES, codigo_de_curso
 from .models import BloqueHorario, ClaseHorario, HorarioArchivo, ReservaEspacio
 
 
@@ -94,9 +96,7 @@ class ClaseHorarioForm(forms.ModelForm):
             "segmento": "Parte del bloque",
         }
         widgets = {
-            "curso": forms.TextInput(attrs={"placeholder": "Ejemplo: 1° Medio A"}),
             "asignatura": forms.TextInput(attrs={"placeholder": "Asignatura"}),
-            "docente": forms.TextInput(attrs={"placeholder": "Nombre del docente"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -120,6 +120,49 @@ class ClaseHorarioForm(forms.ModelForm):
             required=False,
             label="Sala o espacio",
         )
+
+        # ===== Curso y docente desde listas =====
+        # Curso: lista de cursos del liceo. Docente: docentes registrados.
+        # Si la clase ya tenía un valor que no está en la lista (por ejemplo
+        # las iniciales que vienen del PDF de aSc), se agrega como opción para
+        # no perderlo al editar.
+        curso_actual = (self.instance.curso or "").strip()
+        opciones_curso = list(CURSOS_CHOICES)
+        if curso_actual:
+            codigo = codigo_de_curso(curso_actual)
+            if codigo:
+                self.initial.setdefault("curso", codigo)
+            else:
+                opciones_curso.append((curso_actual, f"{curso_actual} (nombre actual)"))
+
+        self.fields["curso"] = forms.ChoiceField(
+            choices=opciones_curso,
+            label="Curso",
+        )
+
+        docentes = (
+            perfil.objects
+            .filter(rol__nombre="Docente", usuario__is_active=True)
+            .exclude(nombre_completo="")
+            .order_by("nombre_completo")
+            .values_list("nombre_completo", flat=True)
+            .distinct()
+        )
+        opciones_docente = [("", "Selecciona un docente")] + [
+            (nombre, nombre) for nombre in docentes
+        ]
+        docente_actual = (self.instance.docente or "").strip()
+        if docente_actual and docente_actual not in dict(opciones_docente):
+            opciones_docente.insert(
+                1,
+                (docente_actual, f"{docente_actual} (nombre actual)"),
+            )
+
+        self.fields["docente"] = forms.ChoiceField(
+            choices=opciones_docente,
+            label="Profesor/a",
+        )
+        # ===== Curso y docente desde listas =====
 
     def clean_curso(self):
         return self.cleaned_data["curso"].strip()
@@ -179,6 +222,35 @@ class HorarioArchivoForm(forms.Form):
     
         return horario
     
+# ===== Importar horarios desde PDF de aSc (M9) =====
+# Solo acepta el PDF original exportado desde aSc Horarios (con texto),
+# máximo 10 MB. La lectura del contenido la hace portales/importar_asc.py.
+class ImportarHorarioPDFForm(forms.Form):
+    TAMANO_MAXIMO = 10 * 1024 * 1024  # 10 MB
+
+    archivo = forms.FileField(
+        label="PDF de horarios exportado desde aSc Horarios",
+        widget=forms.ClearableFileInput(attrs={"accept": ".pdf,application/pdf"}),
+    )
+
+    def clean_archivo(self):
+        archivo = self.cleaned_data["archivo"]
+
+        if os.path.splitext(archivo.name)[1].lower() != ".pdf":
+            raise forms.ValidationError("El archivo debe ser un PDF.")
+
+        if archivo.size > self.TAMANO_MAXIMO:
+            raise forms.ValidationError("El archivo no puede superar los 10 MB.")
+
+        encabezado = archivo.read(5)
+        archivo.seek(0)
+        if encabezado != b"%PDF-":
+            raise forms.ValidationError("El contenido no corresponde a un PDF.")
+
+        return archivo
+# ===== Importar horarios desde PDF de aSc (M9) =====
+
+
 class SolicitudReservaForm(forms.Form):
     """Datos que envía un docente para pedir un espacio."""
 
