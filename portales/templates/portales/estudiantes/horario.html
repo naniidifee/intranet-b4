@@ -66,7 +66,7 @@
             </a>
 
         </nav>
-            <form method="post" action="{% url 'cerrar_sesion_estudiante' %}" class="salir-estudiante">
+            <form method="post" action="{% url 'logout' %}" class="salir-estudiante">
                 {% csrf_token %}
                 <button type="submit">
                     <i class="fa-solid fa-right-from-bracket"></i>

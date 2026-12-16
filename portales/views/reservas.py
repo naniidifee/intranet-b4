@@ -1,0 +1,328 @@
+"""Vistas de reservas de espacios.
+
+Docente: ver disponibilidad, solicitar y cancelar.
+Administrador: listar, aprobar y rechazar solicitudes.
+"""
+
+from datetime import timedelta
+from urllib.parse import urlencode
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
+from django.db.models import Count
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.text import capfirst
+from django.views.decorators.http import require_POST
+
+from ..forms import SolicitudReservaForm
+from ..models import BloqueHorario, ReservaEspacio
+from .comun import nombre_docente, parsear_fecha, verificar_administrador, verificar_docente
+
+
+# ===== Disponibilidad semanal de un espacio (docente) =====
+# Grilla bloques x días (lunes a viernes) de la semana elegida, con el
+# estado de cada celda: pasado, mía, pendiente, ocupado o disponible.
+@login_required(login_url="login")
+def reservar_espacios(request):
+    verificar_docente(request)
+
+    ahora = timezone.localtime()
+    hoy = ahora.date()
+    espacios = ReservaEspacio.ESPACIOS
+
+    espacio = request.GET.get("espacio", "")
+    if espacio not in dict(espacios):
+        espacio = espacios[0][0]
+
+    # Si es fin de semana, se muestra la semana siguiente.
+    semana = parsear_fecha(request.GET.get("semana"))
+    if semana is None:
+        semana = hoy + timedelta(days=7 - hoy.weekday()) if hoy.weekday() > 4 else hoy
+    lunes = semana - timedelta(days=semana.weekday())
+    dias = [lunes + timedelta(days=i) for i in range(5)]
+
+    reservas = (
+        ReservaEspacio.objects
+        .filter(
+            espacio=espacio,
+            fecha__range=(dias[0], dias[-1]),
+            estado__in=["pendiente", "aprobada"],
+        )
+        .select_related("docente__perfil")
+    )
+
+    aprobadas = {}
+    propias = {}
+    for reserva in reservas:
+        clave = (reserva.fecha, reserva.bloque_id)
+        if reserva.estado == "aprobada":
+            aprobadas[clave] = reserva
+        if reserva.docente_id == request.user.id:
+            propias[clave] = reserva
+
+    filas = []
+    for bloque in BloqueHorario.objects.all():
+        fila = {
+            "id": bloque.id,
+            "es_clase": bloque.tipo == "clase",
+            "etiqueta": bloque.get_tipo_display(),
+            "inicio": bloque.hora_inicio,
+            "fin": bloque.hora_fin,
+            "celdas": [],
+        }
+
+        if fila["es_clase"]:
+            for dia in dias:
+                clave = (dia, bloque.id)
+                celda = {
+                    "fecha": dia,
+                    "resumen": capfirst(date_format(dia, r"l j \d\e F")),
+                }
+                propia = propias.get(clave)
+                ocupada = aprobadas.get(clave)
+
+                if dia < hoy or (dia == hoy and bloque.hora_fin <= ahora.time()):
+                    celda["estado"] = "pasado"
+                elif propia is not None:
+                    celda["estado"] = "mia" if propia.estado == "aprobada" else "pendiente"
+                    celda["reserva_id"] = propia.id
+                    celda["motivo"] = propia.motivo
+                elif ocupada is not None:
+                    celda["estado"] = "ocupado"
+                    celda["docente"] = nombre_docente(ocupada.docente)
+                else:
+                    celda["estado"] = "disponible"
+
+                fila["celdas"].append(celda)
+
+        filas.append(fila)
+
+    mis_solicitudes = (
+        ReservaEspacio.objects
+        .filter(docente=request.user)
+        .select_related("bloque")[:15]
+    )
+
+    return render(
+        request,
+        "portales/docente/reservar_espacios.html",
+        {
+            "espacios": espacios,
+            "espacio": espacio,
+            "espacio_nombre": dict(espacios)[espacio],
+            "dias": dias,
+            "lunes": dias[0],
+            "viernes": dias[-1],
+            "semana_numero": dias[0].isocalendar()[1],
+            "anterior": dias[0] - timedelta(days=7),
+            "siguiente": dias[0] + timedelta(days=7),
+            "filas": filas,
+            "mis_solicitudes": mis_solicitudes,
+        },
+    )
+# ===== Disponibilidad semanal de un espacio (docente) =====
+
+
+# ===== Solicitar y cancelar reserva (docente) =====
+# Después de cada acción se vuelve a la misma semana y espacio.
+def _volver_a_reservas(espacio, fecha):
+    consulta = {}
+    if espacio in dict(ReservaEspacio.ESPACIOS):
+        consulta["espacio"] = espacio
+    if fecha:
+        consulta["semana"] = (fecha - timedelta(days=fecha.weekday())).isoformat()
+    destino = reverse("reservar_espacios")
+    return redirect(f"{destino}?{urlencode(consulta)}" if consulta else destino)
+
+
+@login_required(login_url="login")
+@require_POST
+def solicitar_reserva(request):
+    verificar_docente(request)
+    form = SolicitudReservaForm(request.POST, docente=request.user)
+
+    if form.is_valid():
+        datos = form.cleaned_data
+        try:
+            with transaction.atomic():
+                ReservaEspacio.objects.create(
+                    docente=request.user,
+                    espacio=datos["espacio"],
+                    fecha=datos["fecha"],
+                    bloque=datos["bloque"],
+                    motivo=datos["motivo"],
+                )
+        except IntegrityError:
+            messages.error(
+                request,
+                "No se pudo registrar la solicitud: el bloque ya no está disponible.",
+            )
+        else:
+            messages.success(
+                request,
+                "Solicitud enviada. Quedó pendiente de aprobación por Administración.",
+            )
+    else:
+        for errores in form.errors.values():
+            for error in errores:
+                messages.error(request, error)
+
+    return _volver_a_reservas(
+        request.POST.get("espacio", ""),
+        parsear_fecha(request.POST.get("fecha")),
+    )
+
+
+@login_required(login_url="login")
+@require_POST
+def cancelar_reserva(request, pk):
+    verificar_docente(request)
+    reserva = get_object_or_404(ReservaEspacio, pk=pk, docente=request.user)
+
+    if reserva.estado in {"pendiente", "aprobada"} and reserva.fecha >= timezone.localdate():
+        reserva.estado = "cancelada"
+        reserva.save(update_fields=["estado"])
+        messages.success(request, "La reserva fue cancelada.")
+    else:
+        messages.error(request, "Esta reserva ya no se puede cancelar.")
+
+    return _volver_a_reservas(reserva.espacio, reserva.fecha)
+# ===== Solicitar y cancelar reserva (docente) =====
+
+
+# ===== Solicitudes de reserva (administrador) =====
+# Lista filtrada por estado con conteos para las pestañas.
+@login_required(login_url="login")
+def gestionar_reservas(request):
+    verificar_administrador(request)
+
+    filtros = [
+        ("pendiente", "Pendientes"),
+        ("aprobada", "Aprobadas"),
+        ("rechazada", "Rechazadas"),
+        ("todas", "Todas"),
+    ]
+    estado = request.GET.get("estado", "pendiente")
+    if estado not in dict(filtros):
+        estado = "pendiente"
+
+    base = ReservaEspacio.objects.select_related("docente__perfil", "bloque")
+    conteos = {
+        fila["estado"]: fila["total"]
+        for fila in base.values("estado").annotate(total=Count("id"))
+    }
+
+    solicitudes = base if estado == "todas" else base.filter(estado=estado)
+    if estado == "pendiente":
+        solicitudes = solicitudes.order_by("fecha", "bloque__hora_inicio")
+
+    solicitudes = list(solicitudes)
+    for solicitud in solicitudes:
+        solicitud.docente_nombre = nombre_docente(solicitud.docente)
+
+    return render(
+        request,
+        "portales/administracion/solicitudes_reserva.html",
+        {
+            "solicitudes": solicitudes,
+            "filtros": filtros,
+            "estado": estado,
+            "total_pendientes": conteos.get("pendiente", 0),
+            "total_aprobadas": conteos.get("aprobada", 0),
+            "total_rechazadas": conteos.get("rechazada", 0),
+        },
+    )
+# ===== Solicitudes de reserva (administrador) =====
+
+
+# ===== Aprobar y rechazar reserva (administrador) =====
+# Al aprobar, las otras solicitudes pendientes del mismo espacio, fecha y
+# bloque se rechazan automáticamente. Todo ocurre en una transacción.
+def _volver_a_solicitudes(request):
+    estado = request.POST.get("estado_filtro", "pendiente")
+    if estado not in {"pendiente", "aprobada", "rechazada", "todas"}:
+        estado = "pendiente"
+    return redirect(f"{reverse('gestionar_reservas')}?{urlencode({'estado': estado})}")
+
+
+@login_required(login_url="login")
+@require_POST
+def aprobar_reserva(request, pk):
+    verificar_administrador(request)
+
+    with transaction.atomic():
+        reserva = get_object_or_404(
+            ReservaEspacio.objects.select_for_update(), pk=pk,
+        )
+
+        if reserva.estado != "pendiente":
+            messages.error(request, "Esta solicitud ya fue revisada.")
+        elif reserva.fecha < timezone.localdate():
+            messages.error(request, "La fecha de esta solicitud ya pasó.")
+        elif ReservaEspacio.objects.filter(
+            espacio=reserva.espacio,
+            fecha=reserva.fecha,
+            bloque=reserva.bloque,
+            estado="aprobada",
+        ).exclude(pk=reserva.pk).exists():
+            messages.error(
+                request,
+                "Ese bloque ya fue aprobado para otro docente.",
+            )
+        else:
+            ahora = timezone.now()
+            reserva.estado = "aprobada"
+            reserva.revisada_por = request.user
+            reserva.revisada_en = ahora
+            reserva.save()
+
+            descartadas = (
+                ReservaEspacio.objects
+                .filter(
+                    espacio=reserva.espacio,
+                    fecha=reserva.fecha,
+                    bloque=reserva.bloque,
+                    estado="pendiente",
+                )
+                .exclude(pk=reserva.pk)
+                .update(
+                    estado="rechazada",
+                    revisada_por=request.user,
+                    revisada_en=ahora,
+                    comentario_admin="El espacio fue asignado a otro docente.",
+                )
+            )
+
+            mensaje = (
+                f"Reserva aprobada para {nombre_docente(reserva.docente)}. "
+                "Ya aparece en su horario de reservas."
+            )
+            if descartadas:
+                mensaje += f" Se rechazaron {descartadas} solicitud(es) en conflicto."
+            messages.success(request, mensaje)
+
+    return _volver_a_solicitudes(request)
+
+
+@login_required(login_url="login")
+@require_POST
+def rechazar_reserva(request, pk):
+    verificar_administrador(request)
+    reserva = get_object_or_404(ReservaEspacio, pk=pk)
+
+    if reserva.estado != "pendiente":
+        messages.error(request, "Esta solicitud ya fue revisada.")
+    else:
+        reserva.estado = "rechazada"
+        reserva.revisada_por = request.user
+        reserva.revisada_en = timezone.now()
+        reserva.comentario_admin = request.POST.get("comentario", "").strip()[:200]
+        reserva.save()
+        messages.success(request, "La solicitud fue rechazada.")
+
+    return _volver_a_solicitudes(request)
+# ===== Aprobar y rechazar reserva (administrador) =====

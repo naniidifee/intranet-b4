@@ -1,10 +1,18 @@
+from datetime import date
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.text import slugify
+from django.views.decorators.http import require_POST
+
+from portales.views.comun import verificar_administrador
+
 from .data import ESPECIALIDADES_DATA, equipo_data
+from .forms import NoticiaForm
 from .models import Noticia, Taller
 
 
@@ -124,3 +132,154 @@ def valores_view(request):
 def talleres_view(request):
     talleres = Taller.objects.filter(activo=True).prefetch_related("niveles")
     return render(request, "intranet/talleres.html", {"taller": talleres})
+
+
+# -------------------------------------------------------------------
+# Administración de noticias (portal del administrador)
+# Antes estaban en portales/views.py; se movieron aquí porque el
+# modelo Noticia pertenece a esta app. Las URL no cambiaron.
+# -------------------------------------------------------------------
+
+# ===== Listado de noticias (administrador) =====
+# Filtra por estado (?estado=publicadas|borradores|todas) y muestra conteos.
+@login_required(login_url="login")
+def gestion_noticias(request):
+    verificar_administrador(request)
+
+    todas_las_noticias = Noticia.objects.all()
+    estado = request.GET.get("estado", "todas")
+
+    noticias = todas_las_noticias
+
+    if estado == "publicadas":
+        noticias = noticias.filter(publicada=True)
+    elif estado == "borradores":
+        noticias = noticias.filter(publicada=False)
+    else:
+        estado = "todas"
+
+    hoy = date.today()
+
+    contexto = {
+        "noticias": noticias,
+        "estado_seleccionado": estado,
+        "publicadas_count": todas_las_noticias.filter(publicada=True).count(),
+        "borradores_count": todas_las_noticias.filter(publicada=False).count(),
+        "total_count": todas_las_noticias.count(),
+        "mes_count": todas_las_noticias.filter(
+            fecha__month=hoy.month,
+            fecha__year=hoy.year,
+        ).count(),
+    }
+
+    return render(
+        request,
+        "portales/administracion/gestionar_noticias.html",
+        contexto,
+    )
+# ===== Listado de noticias (administrador) =====
+
+
+# ===== Crear y editar noticia =====
+# Al crear se genera un slug único a partir del título y el autor es el
+# nombre del perfil. El botón usado ("publicar" u otro) define si queda
+# publicada o como borrador.
+@login_required(login_url="login")
+def crear_noticia(request):
+    verificar_administrador(request)
+
+    form = NoticiaForm(
+        request.POST or None,
+        request.FILES or None,
+    )
+
+    if request.method == "POST" and form.is_valid():
+        noticia = form.save(commit=False)
+
+        slug_base = slugify(noticia.titulo) or "noticia"
+        noticia.slug = slug_base
+        numero = 2
+
+        while Noticia.objects.filter(slug=noticia.slug).exists():
+            noticia.slug = f"{slug_base}-{numero}"
+            numero += 1
+
+        try:
+            noticia.autor = request.user.perfil.nombre_completo
+        except AttributeError:
+            noticia.autor = request.user.username
+
+        noticia.publicada = request.POST.get("accion") == "publicar"
+        noticia.save()
+
+        if noticia.publicada:
+            messages.success(request, "La noticia fue publicada.")
+        else:
+            messages.success(request, "El borrador fue guardado.")
+
+        return redirect("gestion_noticias")
+
+    return render(
+        request,
+        "portales/administracion/crear_noticia.html",
+        {"form": form},
+    )
+
+
+@login_required(login_url="login")
+def editar_noticia(request, noticia_id):
+    verificar_administrador(request)
+
+    noticia = get_object_or_404(Noticia, pk=noticia_id)
+    form = NoticiaForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=noticia,
+    )
+
+    if request.method == "POST" and form.is_valid():
+        noticia = form.save(commit=False)
+        noticia.publicada = request.POST.get("accion") == "publicar"
+        noticia.save()
+
+        messages.success(request, "La noticia fue actualizada.")
+        return redirect("gestion_noticias")
+
+    return render(
+        request,
+        "portales/administracion/crear_noticia.html",
+        {
+            "form": form,
+            "modo_edicion": True,
+        },
+    )
+# ===== Crear y editar noticia =====
+
+
+# ===== Publicar/ocultar y eliminar noticia =====
+# Solo por POST. Eliminar es definitivo (la tarea A4 de Alison lo
+# cambiará por "archivar").
+@login_required(login_url="login")
+@require_POST
+def cambiar_estado_noticia(request, noticia_id):
+    verificar_administrador(request)
+
+    noticia = get_object_or_404(Noticia, pk=noticia_id)
+    noticia.publicada = not noticia.publicada
+    noticia.save(update_fields=["publicada"])
+
+    messages.success(request, "El estado de la noticia fue actualizado.")
+    return redirect("gestion_noticias")
+
+
+@login_required(login_url="login")
+@require_POST
+def eliminar_noticia(request, noticia_id):
+    verificar_administrador(request)
+
+    noticia = get_object_or_404(Noticia, pk=noticia_id)
+    noticia.delete()
+
+    messages.success(request, "La noticia fue eliminada.")
+    return redirect("gestion_noticias")
+# ===== Publicar/ocultar y eliminar noticia =====

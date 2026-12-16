@@ -58,21 +58,6 @@ urlpatterns = [
         name="ver_horario_archivo",
     ),
     path(
-        "estudiantes/cerrar-sesion/",
-        views.cerrar_sesion_estudiante,
-        name="cerrar_sesion_estudiante",
-    ),
-    path(
-        "administrador/noticias/",
-        views.gestion_noticias,
-        name="gestion_noticias",
-    ),
-    path(
-        "administrador/noticias/nueva/",
-        views.crear_noticia,
-        name="crear_noticia",
-    ),
-    path(
         "administrador/reservas/",
         views.gestionar_reservas,
         name="gestionar_reservas",
@@ -111,21 +96,6 @@ urlpatterns = [
         "administrador/horarios/limpiar/",
         views.limpiar_horario_curso,
         name="limpiar_horario_curso",
-    ),
-    path(
-        "administrador/noticias/<int:noticia_id>/editar/",
-        views.editar_noticia,
-        name="editar_noticia",
-    ),
-    path(
-        "administrador/noticias/<int:noticia_id>/estado/",
-        views.cambiar_estado_noticia,
-        name="cambiar_estado_noticia",
-    ),
-    path(
-        "administrador/noticias/<int:noticia_id>/eliminar/",
-        views.eliminar_noticia,
-        name="eliminar_noticia",
     ),
     path(
         "docente/mi-horario/",

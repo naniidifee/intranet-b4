@@ -37,5 +37,13 @@ urlpatterns = [
     # Ruta para talleres 
     path('talleres/', views.talleres_view, name='talleres'),
 
+    # ===== Administración de noticias =====
+    # Movidas desde portales (mismas rutas y nombres de URL).
+    path('administrador/noticias/', views.gestion_noticias, name='gestion_noticias'),
+    path('administrador/noticias/nueva/', views.crear_noticia, name='crear_noticia'),
+    path('administrador/noticias/<int:noticia_id>/editar/', views.editar_noticia, name='editar_noticia'),
+    path('administrador/noticias/<int:noticia_id>/estado/', views.cambiar_estado_noticia, name='cambiar_estado_noticia'),
+    path('administrador/noticias/<int:noticia_id>/eliminar/', views.eliminar_noticia, name='eliminar_noticia'),
+    # ===== Administración de noticias =====
 
 ]

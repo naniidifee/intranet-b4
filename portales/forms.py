@@ -1,7 +1,5 @@
 import os
 
-from intranet.models import Noticia
-
 from django import forms
 from django.utils import timezone
 
@@ -234,38 +232,3 @@ class SolicitudReservaForm(forms.Form):
             raise forms.ValidationError("Ya tienes una solicitud para ese bloque.")
 
         return datos
-    
-class NoticiaForm(forms.ModelForm):
-    class Meta:
-        model = Noticia
-        fields = [
-            "titulo",
-            "categoria",
-            "descripcion",
-            "contenido",
-            "imagen",
-            "fecha",
-            "destacado",
-        ]
-
-        widgets = {
-            "titulo": forms.TextInput(attrs={
-                "placeholder": "Ej: Estudiantes de AVB ganan concurso regional",
-            }),
-            "descripcion": forms.Textarea(attrs={
-                "rows": 4,
-                "placeholder": "Resumen breve de la noticia...",
-            }),
-            "contenido": forms.Textarea(attrs={
-                "rows": 6,
-                "placeholder": "Desarrollo completo de la noticia...",
-            }),
-            "imagen": forms.ClearableFileInput(attrs={
-                "accept": "image/png,image/jpeg",
-            }),
-            "fecha": forms.DateInput(attrs={
-                "type": "date",
-            }),
-        }
-
-
