@@ -1,6 +1,8 @@
 import os
+from datetime import datetime, timedelta
 
 from django import forms
+from django.conf import settings
 from django.utils import timezone
 
 from usuarios.models import perfil
@@ -320,6 +322,11 @@ class ImportarHorarioPDFForm(forms.Form):
 # ===== Importar horarios desde PDF de aSc (M9) =====
 
 
+def inicio_de_bloque(fecha, bloque):
+    """Fecha y hora (con zona horaria) en que empieza un bloque ese día."""
+    return timezone.make_aware(datetime.combine(fecha, bloque.hora_inicio))
+
+
 class SolicitudReservaForm(forms.Form):
     """Datos que envía un docente para pedir un espacio."""
 
@@ -355,6 +362,12 @@ class SolicitudReservaForm(forms.Form):
             fecha == ahora.date() and bloque.hora_fin <= ahora.time()
         ):
             raise forms.ValidationError("No puedes reservar un bloque que ya pasó.")
+
+        horas = settings.RESERVA_ANTICIPACION_HORAS
+        if inicio_de_bloque(fecha, bloque) - ahora < timedelta(hours=horas):
+            raise forms.ValidationError(
+                f"Debes reservar con al menos {horas} horas de anticipación."
+            )
 
         if ReservaEspacio.objects.filter(
             espacio=espacio, fecha=fecha, bloque=bloque, estado="aprobada",

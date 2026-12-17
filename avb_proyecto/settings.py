@@ -154,6 +154,11 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
 # ===== Seguridad al publicar =====
 
+# ===== Reservas de espacios =====
+# Horas mínimas de anticipación para pedir un espacio
+RESERVA_ANTICIPACION_HORAS = 24
+# ===== Reservas de espacios =====
+
 # ===== Correo =====
 # si GMAIL_USUARIO y GMAIL_CONTRASENA_APLICACION están en .env,
 # los correos se envían por Gmail; si no, se muestran en la consola.

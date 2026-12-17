@@ -7,6 +7,7 @@ Administrador: listar, aprobar y rechazar solicitudes.
 from datetime import timedelta
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
@@ -18,7 +19,7 @@ from django.utils.formats import date_format
 from django.utils.text import capfirst
 from django.views.decorators.http import require_POST
 
-from ..forms import SolicitudReservaForm
+from ..forms import SolicitudReservaForm, inicio_de_bloque
 from ..models import BloqueHorario, ReservaEspacio
 from .comun import nombre_docente, parsear_fecha
 from usuarios.permisos import rol_requerido
@@ -64,6 +65,7 @@ def reservar_espacios(request):
         if reserva.docente_id == request.user.id:
             propias[clave] = reserva
 
+    anticipacion = timedelta(hours=settings.RESERVA_ANTICIPACION_HORAS)
     filas = []
     for bloque in BloqueHorario.objects.all():
         fila = {
@@ -94,6 +96,8 @@ def reservar_espacios(request):
                 elif ocupada is not None:
                     celda["estado"] = "ocupado"
                     celda["docente"] = nombre_docente(ocupada.docente)
+                elif inicio_de_bloque(dia, bloque) - ahora < anticipacion:
+                    celda["estado"] = "fuera_de_plazo"
                 else:
                     celda["estado"] = "disponible"
 
