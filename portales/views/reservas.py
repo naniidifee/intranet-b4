@@ -315,14 +315,17 @@ def aprobar_reserva(request, pk):
 @rol_requerido("Administrador")
 def rechazar_reserva(request, pk):
     reserva = get_object_or_404(ReservaEspacio, pk=pk)
+    comentario = request.POST.get("comentario", "").strip()[:200]
 
     if reserva.estado != "pendiente":
         messages.error(request, "Esta solicitud ya fue revisada.")
+    elif not comentario:
+        messages.error(request, "Escribe el motivo del rechazo.")
     else:
         reserva.estado = "rechazada"
         reserva.revisada_por = request.user
         reserva.revisada_en = timezone.now()
-        reserva.comentario_admin = request.POST.get("comentario", "").strip()[:200]
+        reserva.comentario_admin = comentario
         reserva.save()
         messages.success(request, "La solicitud fue rechazada.")
 
