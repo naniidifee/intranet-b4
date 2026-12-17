@@ -15,8 +15,7 @@ from correo_avb.services import enviar_correo_avb
 
 # Create your views here.
 
-def login_View(request):
-    return render(request, 'usuarios/login.html')
+
 
 def solicitar_recuperacion(request):
     form = SolicitudRecuperacionForm(request.POST or None)

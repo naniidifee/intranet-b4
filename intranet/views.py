@@ -4,7 +4,8 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 
-from django.http import Http404
+from django.http import Http404, HttpResponseRedirect
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
@@ -32,6 +33,15 @@ def home(request):
 
 
 def intranet_login(request):
+    # Solo se respeta ?next= si apunta a este mismo sitio
+    destino = request.POST.get("next") or request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        destino,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        destino = ""
+
     if request.method == "POST":
         usuario = request.POST.get('username')
         contrasena = request.POST.get('password')
@@ -40,12 +50,15 @@ def intranet_login(request):
         if user is not None:
             login(request, user)
             messages.success(request, f'Bienvenido/a {user.username}')
+            if destino:
+                return HttpResponseRedirect(destino)
             return redirect('intranet_dashboard')
         else:
             messages.error(request, 'Credenciales incorrectas. Verifique su usuario y contraseña.')
 
-    return render(request, 'usuarios/login.html')
+    return render(request, 'usuarios/login.html', {"next": destino})
 
+@require_POST
 def cerrar_sesion(request):
     logout(request)
     return redirect("login")
