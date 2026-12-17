@@ -1,41 +1,9 @@
-"""Funciones de apoyo compartidas por las vistas de portales (y noticias).
+"""Funciones de apoyo compartidas por las vistas de portales.
 
-Nota: la verificación de roles se reemplazará por el decorador
-@rol_requerido de usuarios/permisos.py (tarea L4 de Lucas).
+La verificación de roles está en usuarios/permisos.py.
 """
 
 from datetime import date
-
-from django.core.exceptions import PermissionDenied
-
-
-# ===== Verificación de roles =====
-# Revisan el rol del perfil del usuario. Si no corresponde, responden 403.
-# El superusuario siempre cuenta como administrador.
-def es_administrador(user):
-    if user.is_superuser:
-        return True
-
-    try:
-        return user.perfil.rol.nombre == "Administrador"
-    except AttributeError:
-        return False
-
-
-def verificar_administrador(request):
-    if not es_administrador(request.user):
-        raise PermissionDenied
-
-
-def verificar_docente(request):
-    try:
-        es_docente = request.user.perfil.rol.nombre == "Docente"
-    except AttributeError:
-        es_docente = False
-
-    if not es_docente:
-        raise PermissionDenied
-# ===== Verificación de roles =====
 
 
 # ===== Utilidades =====

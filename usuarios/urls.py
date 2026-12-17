@@ -5,8 +5,7 @@ from django.urls import path, reverse_lazy
 
 
 
-urlpatterns = [
-    path('login/', views.login_View, name='logear'),    
+urlpatterns = [  
     path('administrador/usuarios/nuevo/', views.crear_usuario, name="crear_usuario"),
     path('administrador/usuarios/', views.listar_usuarios, name="listar_usuarios"),
     path('administrador/usuarios/<int:usuario_id>/editar/', views.editar_usuario, name="editar_usuario"),

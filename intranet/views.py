@@ -4,16 +4,17 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 
-from django.http import Http404
+from django.http import Http404, HttpResponseRedirect
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from portales.views.comun import verificar_administrador
 
 from .data import ESPECIALIDADES_DATA, equipo_data
 from .forms import NoticiaForm
 from .models import Noticia, Taller
+from usuarios.permisos import rol_requerido
 
 
 # -------------------------------------------------------------------
@@ -32,6 +33,15 @@ def home(request):
 
 
 def intranet_login(request):
+    # Solo se respeta ?next= si apunta a este mismo sitio
+    destino = request.POST.get("next") or request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        destino,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        destino = ""
+
     if request.method == "POST":
         usuario = request.POST.get('username')
         contrasena = request.POST.get('password')
@@ -40,12 +50,15 @@ def intranet_login(request):
         if user is not None:
             login(request, user)
             messages.success(request, f'Bienvenido/a {user.username}')
+            if destino:
+                return HttpResponseRedirect(destino)
             return redirect('intranet_dashboard')
         else:
             messages.error(request, 'Credenciales incorrectas. Verifique su usuario y contraseña.')
 
-    return render(request, 'usuarios/login.html')
+    return render(request, 'usuarios/login.html', {"next": destino})
 
+@require_POST
 def cerrar_sesion(request):
     logout(request)
     return redirect("login")
@@ -143,9 +156,8 @@ def talleres_view(request):
 # ===== Listado de noticias (administrador) =====
 # Filtra por estado (?estado=publicadas|borradores|todas) y muestra conteos.
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def gestion_noticias(request):
-    verificar_administrador(request)
-
     todas_las_noticias = Noticia.objects.all()
     estado = request.GET.get("estado", "todas")
 
@@ -185,9 +197,8 @@ def gestion_noticias(request):
 # nombre del perfil. El botón usado ("publicar" u otro) define si queda
 # publicada o como borrador.
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def crear_noticia(request):
-    verificar_administrador(request)
-
     form = NoticiaForm(
         request.POST or None,
         request.FILES or None,
@@ -227,9 +238,8 @@ def crear_noticia(request):
 
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def editar_noticia(request, noticia_id):
-    verificar_administrador(request)
-
     noticia = get_object_or_404(Noticia, pk=noticia_id)
     form = NoticiaForm(
         request.POST or None,
@@ -261,9 +271,8 @@ def editar_noticia(request, noticia_id):
 # cambiará por "archivar").
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def cambiar_estado_noticia(request, noticia_id):
-    verificar_administrador(request)
-
     noticia = get_object_or_404(Noticia, pk=noticia_id)
     noticia.publicada = not noticia.publicada
     noticia.save(update_fields=["publicada"])
@@ -274,9 +283,8 @@ def cambiar_estado_noticia(request, noticia_id):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def eliminar_noticia(request, noticia_id):
-    verificar_administrador(request)
-
     noticia = get_object_or_404(Noticia, pk=noticia_id)
     noticia.delete()
 

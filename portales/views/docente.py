@@ -9,7 +9,7 @@ from django.shortcuts import render
 
 from ..cursos import especialidad_de_curso
 from ..models import ClaseHorario
-from .comun import verificar_docente
+from usuarios.permisos import rol_requerido
 
 
 # ===== Lista de curso del docente =====
@@ -17,9 +17,8 @@ from .comun import verificar_docente
 # Nota: ClaseHorario.docente es texto; se busca por el nombre del perfil
 # (se cambiará a ForeignKey en la tarea M5).
 @login_required(login_url="login")
+@rol_requerido("Docente")
 def lista_curso_docente(request):
-    verificar_docente(request)
-
     perfil = request.user.perfil
     nombre_docente = perfil.nombre_completo or request.user.username
 
@@ -85,9 +84,8 @@ def lista_curso_docente(request):
 # ===== Horario del docente =====
 # Lista las clases asignadas al docente, ordenadas por día y bloque.
 @login_required(login_url="login")
+@rol_requerido("Docente")
 def horario_docente(request):
-    verificar_docente(request)
-
     perfil = request.user.perfil
     nombre_docente = perfil.nombre_completo or request.user.username
 

@@ -20,7 +20,7 @@ from ..cursos import CURSOS_CATALOGO, NIVELES, etiqueta_curso, nivel_de_curso
 from ..forms import BloqueHorarioForm, ClaseHorarioForm, HorarioArchivoForm
 from ..models import BloqueHorario, ClaseHorario, HorarioArchivo
 from ..servicios_horario import dias_del_bloque
-from .comun import es_administrador, verificar_administrador
+from usuarios.permisos import es_administrador, rol_requerido
 
 
 # ===== Pantalla principal de horarios =====
@@ -28,8 +28,8 @@ from .comun import es_administrador, verificar_administrador
 # (tarjetas por curso) y "salas" (clases con sala asignada).
 # Filtros por nivel, curso y jornada.
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def gestionar_horarios(request):
-    verificar_administrador(request)
     vista = request.GET.get("vista", "horarios")
     if vista not in {"horarios", "cursos", "salas"}:
         vista = "horarios"
@@ -207,9 +207,8 @@ def gestionar_horarios(request):
 # Borra todas las clases de un curso; los bloques y pausas se conservan.
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def limpiar_horario_curso(request):
-    verificar_administrador(request)
-
     curso = request.POST.get("curso", "").strip()
 
     if not curso:
@@ -234,8 +233,8 @@ def limpiar_horario_curso(request):
 # ===== Bloques horarios: crear, editar y eliminar =====
 # Un bloque no se puede eliminar si tiene clases o reservas asignadas.
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def crear_bloque_horario(request):
-    verificar_administrador(request)
     form = BloqueHorarioForm(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
@@ -251,8 +250,8 @@ def crear_bloque_horario(request):
 
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def editar_bloque_horario(request, bloque_id):
-    verificar_administrador(request)
     bloque = get_object_or_404(BloqueHorario, pk=bloque_id)
     form = BloqueHorarioForm(request.POST or None, instance=bloque)
 
@@ -270,8 +269,8 @@ def editar_bloque_horario(request, bloque_id):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def eliminar_bloque_horario(request, bloque_id):
-    verificar_administrador(request)
     bloque = get_object_or_404(BloqueHorario, pk=bloque_id)
 
     if bloque.clases.exists() or bloque.reservas.exists():
@@ -290,8 +289,8 @@ def eliminar_bloque_horario(request, bloque_id):
 # ===== Clases del horario: crear, editar y eliminar =====
 # Al crear, se pueden precargar curso, día y bloque desde la URL (?curso=...).
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def crear_clase_horario(request):
-    verificar_administrador(request)
     form = ClaseHorarioForm(
         request.POST or None,
         initial={
@@ -314,8 +313,8 @@ def crear_clase_horario(request):
 
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def editar_clase_horario(request, clase_id):
-    verificar_administrador(request)
     clase = get_object_or_404(ClaseHorario, pk=clase_id)
     form = ClaseHorarioForm(request.POST or None, instance=clase)
 
@@ -333,8 +332,8 @@ def editar_clase_horario(request, clase_id):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def eliminar_clase_horario(request, clase_id):
-    verificar_administrador(request)
     clase = get_object_or_404(ClaseHorario, pk=clase_id)
     clase.delete()
     messages.success(request, "La clase fue eliminada del horario.")
@@ -355,8 +354,8 @@ def _redirigir_a_horario(curso):
 
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def subir_horario_archivo(request):
-    verificar_administrador(request)
     form = HorarioArchivoForm(
         request.POST or None,
         request.FILES or None,
@@ -388,8 +387,8 @@ def subir_horario_archivo(request):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def eliminar_horario_archivo(request, pk):
-    verificar_administrador(request)
     horario = get_object_or_404(HorarioArchivo, pk=pk)
     curso = horario.curso
     horario.delete()
