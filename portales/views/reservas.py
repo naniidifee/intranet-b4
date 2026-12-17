@@ -187,12 +187,21 @@ def solicitar_reserva(request):
 def cancelar_reserva(request, pk):
     reserva = get_object_or_404(ReservaEspacio, pk=pk, docente=request.user)
 
-    if reserva.estado in {"pendiente", "aprobada"} and reserva.fecha >= timezone.localdate():
+    horas = settings.RESERVA_CANCELACION_HORAS
+    falta = inicio_de_bloque(reserva.fecha, reserva.bloque) - timezone.now()
+
+    if reserva.estado not in {"pendiente", "aprobada"} or falta <= timedelta(0):
+        messages.error(request, "Esta reserva ya no se puede cancelar.")
+    elif reserva.estado == "aprobada" and falta < timedelta(hours=horas):
+        messages.error(
+            request,
+            f"Faltan menos de {horas} horas: ya no puedes cancelar esta reserva. "
+            "Avisa a Administración.",
+        )
+    else:
         reserva.estado = "cancelada"
         reserva.save(update_fields=["estado"])
         messages.success(request, "La reserva fue cancelada.")
-    else:
-        messages.error(request, "Esta reserva ya no se puede cancelar.")
 
     return _volver_a_reservas(reserva.espacio, reserva.fecha)
 # ===== Solicitar y cancelar reserva (docente) =====
