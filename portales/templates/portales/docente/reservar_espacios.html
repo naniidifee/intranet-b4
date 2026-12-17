@@ -74,6 +74,9 @@
                                         {% if celda.estado == "pasado" %}
                                             <div class="reserva-pasado">Pasado</div>
 
+                                        {% elif celda.estado == "fuera_de_plazo" %}
+                                            <div class="reserva-pasado">Fuera de plazo</div>
+
                                         {% elif celda.estado == "disponible" %}
                                             <button type="button"
                                                     class="reserva-disponible"
