@@ -31,7 +31,6 @@ class SolicitudRecuperacion(models.Model):
     rut = models.CharField(max_length=10)
     nombre_completo = models.CharField(max_length=100)
     curso = models.CharField(max_length=25, blank=True)
-    correo = models.EmailField(max_length=254)
     estado = models.CharField(
         max_length=10,
         choices=ESTADOS,

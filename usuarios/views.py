@@ -98,6 +98,12 @@ def resolver_solicitud_recuperacion(request, solicitud_id):
             return redirect("listar_solicitudes_recuperacion")
 
         usuario = perfil_usuario.usuario
+        if not usuario.email:
+            messages.error(
+                request,
+            "La cuenta no tiene correo asignado.",
+            )
+            return redirect("listar_solicitudes_recuperacion")
         uid = urlsafe_base64_encode(force_bytes(usuario.pk))
         token = default_token_generator.make_token(usuario)
 
@@ -108,7 +114,7 @@ def resolver_solicitud_recuperacion(request, solicitud_id):
         enlace = request.build_absolute_uri(ruta)
 
         enviado, detalle = enviar_correo_avb(
-            destinatarios=[solicitud.correo],
+            destinatarios=[usuario.email],
             asunto="Recuperación de contraseña",
             cuerpo=(
                 f"Hola {solicitud.nombre_completo},\n\n"
@@ -213,7 +219,8 @@ def editar_usuario(request, usuario_id):
             usuario.is_superuser
             or perfil_actualizado.rol.nombre == "Administrador"
         )
-        usuario.save(update_fields=["is_staff"])
+        usuario.email = form.cleaned_data["email"]
+        usuario.save(update_fields=["is_staff", "email"])
 
         messages.success(request, "Los datos del usuario se actualizaron.")
         return redirect("listar_usuarios")

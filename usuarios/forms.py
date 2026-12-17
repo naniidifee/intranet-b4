@@ -22,6 +22,7 @@ class CrearUsuarioForm(UserCreationForm):
         max_length=25,
         label="Nombre completo",
     )
+    email = forms.EmailField(label="Correo")
     rol = forms.ChoiceField(
         choices=ROLES,
         label="Rol",
@@ -34,7 +35,7 @@ class CrearUsuarioForm(UserCreationForm):
 
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("username", "nombre_completo", "rol", "curso")
+        fields = ("username", "nombre_completo", "email", "rol", "curso")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -100,13 +101,13 @@ class SolicitudRecuperacionForm(forms.ModelForm):
             "rut",
             "nombre_completo",
             "curso",
-            "correo",
+            
         )
         labels = {
             "rut": "RUT",
             "nombre_completo": "Nombre completo",
             "curso": "Curso (si corresponde)",
-            "correo": "Correo para recibir instrucciones",
+            
         }
         widgets = {
             "rut": forms.TextInput(attrs={
@@ -122,9 +123,7 @@ class SolicitudRecuperacionForm(forms.ModelForm):
             "curso": forms.TextInput(attrs={
                 "placeholder": "Por ejemplo: 4°A",
             }),
-            "correo": forms.EmailInput(attrs={
-                "placeholder": "nombre@correo.com",
-            }),
+            
         }
 
     def clean_rut(self):
@@ -141,6 +140,8 @@ class SolicitudRecuperacionForm(forms.ModelForm):
 # Si el curso guardado estaba escrito distinto ("1c510"), se preselecciona
 # el que corresponde ("1C 510"); si no existe en la lista, se agrega como opción.
 class EditarPerfilUsuarioForm(forms.ModelForm):
+    email = forms.EmailField(required=False, label="Correo")
+    field_order = ("nombre_completo", "email", "rol", "curso")
     curso = forms.ChoiceField(
         choices=CURSOS_CHOICES,
         required=False,
@@ -157,6 +158,7 @@ class EditarPerfilUsuarioForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.initial["email"] = self.instance.usuario.email
         actual = (self.instance.curso or "").strip()
         if actual and not self.is_bound:
             codigo = codigo_de_curso(actual)
