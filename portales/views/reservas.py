@@ -20,16 +20,16 @@ from django.views.decorators.http import require_POST
 
 from ..forms import SolicitudReservaForm
 from ..models import BloqueHorario, ReservaEspacio
-from .comun import nombre_docente, parsear_fecha, verificar_administrador, verificar_docente
+from .comun import nombre_docente, parsear_fecha
+from usuarios.permisos import rol_requerido
 
 
 # ===== Disponibilidad semanal de un espacio (docente) =====
 # Grilla bloques x días (lunes a viernes) de la semana elegida, con el
 # estado de cada celda: pasado, mía, pendiente, ocupado o disponible.
 @login_required(login_url="login")
+@rol_requerido("Docente")
 def reservar_espacios(request):
-    verificar_docente(request)
-
     ahora = timezone.localtime()
     hoy = ahora.date()
     espacios = ReservaEspacio.ESPACIOS
@@ -141,8 +141,8 @@ def _volver_a_reservas(espacio, fecha):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Docente")
 def solicitar_reserva(request):
-    verificar_docente(request)
     form = SolicitudReservaForm(request.POST, docente=request.user)
 
     if form.is_valid():
@@ -179,8 +179,8 @@ def solicitar_reserva(request):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Docente")
 def cancelar_reserva(request, pk):
-    verificar_docente(request)
     reserva = get_object_or_404(ReservaEspacio, pk=pk, docente=request.user)
 
     if reserva.estado in {"pendiente", "aprobada"} and reserva.fecha >= timezone.localdate():
@@ -197,9 +197,8 @@ def cancelar_reserva(request, pk):
 # ===== Solicitudes de reserva (administrador) =====
 # Lista filtrada por estado con conteos para las pestañas.
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def gestionar_reservas(request):
-    verificar_administrador(request)
-
     filtros = [
         ("pendiente", "Pendientes"),
         ("aprobada", "Aprobadas"),
@@ -251,9 +250,8 @@ def _volver_a_solicitudes(request):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def aprobar_reserva(request, pk):
-    verificar_administrador(request)
-
     with transaction.atomic():
         reserva = get_object_or_404(
             ReservaEspacio.objects.select_for_update(), pk=pk,
@@ -310,8 +308,8 @@ def aprobar_reserva(request, pk):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def rechazar_reserva(request, pk):
-    verificar_administrador(request)
     reserva = get_object_or_404(ReservaEspacio, pk=pk)
 
     if reserva.estado != "pendiente":

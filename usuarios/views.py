@@ -1,7 +1,6 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from .models import perfil, SolicitudRecuperacion
 from django.views.decorators.http import require_POST
@@ -12,6 +11,7 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from correo_avb.services import enviar_correo_avb
+from usuarios.permisos import rol_requerido
 
 # Create your views here.
 
@@ -35,15 +35,8 @@ def solicitar_recuperacion(request):
     )
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def listar_solicitudes_recuperacion(request):
-    try:
-        rol_usuario = request.user.perfil.rol.nombre
-    except AttributeError:
-        rol_usuario = None
-
-    if rol_usuario != "Administrador" and not request.user.is_superuser:
-        raise PermissionDenied
-
     solicitudes = SolicitudRecuperacion.objects.all()
 
     return render(
@@ -54,15 +47,8 @@ def listar_solicitudes_recuperacion(request):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def resolver_solicitud_recuperacion(request, solicitud_id):
-    try:
-        rol_usuario = request.user.perfil.rol.nombre
-    except AttributeError:
-        rol_usuario = None
-
-    if rol_usuario != "Administrador" and not request.user.is_superuser:
-        raise PermissionDenied
-
     solicitud = get_object_or_404(
         SolicitudRecuperacion,
         pk=solicitud_id,
@@ -144,15 +130,8 @@ def resolver_solicitud_recuperacion(request, solicitud_id):
     return redirect("listar_solicitudes_recuperacion")
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def crear_usuario(request):
-    try:
-        rol_usuario = request.user.perfil.rol.nombre
-    except AttributeError:
-        rol_usuario = None
-
-    if rol_usuario != "Administrador" and not request.user.is_superuser:
-        raise PermissionDenied
-
     form = CrearUsuarioForm(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
@@ -170,15 +149,8 @@ def crear_usuario(request):
     )
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def listar_usuarios(request):
-    try:
-        rol_usuario = request.user.perfil.rol.nombre
-    except AttributeError:
-        rol_usuario = None
-
-    if rol_usuario != "Administrador" and not request.user.is_superuser:
-        raise PermissionDenied
-
     perfiles = (
         perfil.objects
         .select_related("usuario", "rol")
@@ -192,15 +164,8 @@ def listar_usuarios(request):
     )
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def editar_usuario(request, usuario_id):
-    try:
-        rol_usuario = request.user.perfil.rol.nombre
-    except AttributeError:
-        rol_usuario = None
-
-    if rol_usuario != "Administrador" and not request.user.is_superuser:
-        raise PermissionDenied
-
     perfil_obj = get_object_or_404(
         perfil.objects.select_related("usuario", "rol"),
         usuario_id=usuario_id,
@@ -232,15 +197,8 @@ def editar_usuario(request, usuario_id):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def cambiar_estado_usuario(request, usuario_id):
-    try:
-        rol_usuario = request.user.perfil.rol.nombre
-    except AttributeError:
-        rol_usuario = None
-
-    if rol_usuario != "Administrador" and not request.user.is_superuser:
-        raise PermissionDenied
-
     perfil_obj = get_object_or_404(perfil, usuario_id=usuario_id)
     usuario = perfil_obj.usuario
 

@@ -5,7 +5,7 @@
 - horarios.py:   gestión de horarios (administrador / UTP)
 - reservas.py:   reservas de espacios (docente y administrador)
 - importacion.py: importar horarios desde el PDF de aSc Horarios
-- comun.py:      verificación de roles y utilidades compartidas
+- comun.py:      utilidades compartidas
 
 Las noticias se administran desde la app intranet.
 """

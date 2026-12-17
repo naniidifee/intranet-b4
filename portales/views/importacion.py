@@ -20,7 +20,7 @@ from ..cursos import etiqueta_curso, nivel_de_curso
 from ..forms import ImportarHorarioPDFForm
 from ..importar_asc import ImportacionError, aplicar_importacion, comparar_bloques, leer_pdf_asc
 from ..models import BloqueHorario, ClaseHorario
-from .comun import verificar_administrador
+from usuarios.permisos import rol_requerido
 
 CLAVE_SESION = "importacion_asc"
 
@@ -29,8 +29,8 @@ CLAVE_SESION = "importacion_asc"
 # Lee el PDF y guarda el resultado en la sesión. Si el archivo no tiene
 # el formato de aSc, se muestra el error en el mismo formulario.
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def importar_horario_pdf(request):
-    verificar_administrador(request)
     form = ImportarHorarioPDFForm(request.POST or None, request.FILES or None)
 
     if request.method == "POST" and form.is_valid():
@@ -98,8 +98,8 @@ def _matriz_vista_previa(datos, curso):
 
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
 def vista_previa_importacion(request):
-    verificar_administrador(request)
     datos = request.session.get(CLAVE_SESION)
     if not datos:
         messages.error(request, "Primero sube el PDF de horarios.")
@@ -145,8 +145,8 @@ def vista_previa_importacion(request):
 # Cancelar solo limpia la sesión (no se guarda nada).
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def confirmar_importacion(request):
-    verificar_administrador(request)
     datos = request.session.pop(CLAVE_SESION, None)
     if not datos:
         messages.error(request, "La importación ya no está disponible. Sube el PDF otra vez.")
@@ -171,8 +171,8 @@ def confirmar_importacion(request):
 
 @login_required(login_url="login")
 @require_POST
+@rol_requerido("Administrador")
 def cancelar_importacion(request):
-    verificar_administrador(request)
     request.session.pop(CLAVE_SESION, None)
     messages.info(request, "Se canceló la importación. No se guardó ningún cambio.")
     return redirect("gestionar_horarios")
