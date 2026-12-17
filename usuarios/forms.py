@@ -56,6 +56,8 @@ class CrearUsuarioForm(UserCreationForm):
         self.cleaned_data["username"] = validar_rut(
             self.cleaned_data.get("username")
         )
+        if perfil.objects.filter(rut=self.cleaned_data["username"]).exists():
+            raise ValidationError("Ya existe un usuario con ese RUT.")
         return super().clean_username()
 
     def clean(self):
