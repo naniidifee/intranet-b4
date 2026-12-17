@@ -76,7 +76,7 @@
                                                 {% csrf_token %}
                                                 <input type="hidden" name="estado_filtro" value="{{ estado }}">
                                                 <input type="text" name="comentario" maxlength="200"
-                                                       placeholder="Motivo (opcional)" aria-label="Motivo del rechazo">
+                                                       placeholder="Motivo del rechazo" aria-label="Motivo del rechazo" required>
                                                 <button type="submit" class="rechazar">Rechazar</button>
                                             </form>
                                         </div>
