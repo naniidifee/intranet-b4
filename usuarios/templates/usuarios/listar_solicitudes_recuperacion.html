@@ -22,7 +22,6 @@
                         <th>RUT</th>
                         <th>Nombre</th>
                         <th>Curso</th>
-                        <th>Correo</th>
                         <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
@@ -34,7 +33,6 @@
                             <td>{{ solicitud.rut }}</td>
                             <td>{{ solicitud.nombre_completo }}</td>
                             <td>{{ solicitud.curso|default:"—" }}</td>
-                            <td>{{ solicitud.correo }}</td>
                             <td>{{ solicitud.get_estado_display }}</td>
                             <td>
                                 {% if solicitud.estado == "pendiente" %}
