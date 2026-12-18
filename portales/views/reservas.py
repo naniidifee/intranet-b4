@@ -23,6 +23,7 @@ from ..forms import SolicitudReservaForm, inicio_de_bloque
 from ..models import BloqueHorario, ReservaEspacio
 from .comun import nombre_docente, parsear_fecha
 from usuarios.permisos import rol_requerido
+from correo_avb.services import enviar_correo_avb
 
 
 # ===== Disponibilidad semanal de un espacio (docente) =====
@@ -260,11 +261,39 @@ def _volver_a_solicitudes(request):
         estado = "pendiente"
     return redirect(f"{reverse('gestionar_reservas')}?{urlencode({'estado': estado})}")
 
+def _avisar_resultado(request, reserva):
+    """Envía al docente el resultado de su solicitud (aprobada o rechazada)."""
+    resultado = reserva.get_estado_display().lower()
+    cuerpo = (
+        f"Hola {nombre_docente(reserva.docente)},\n\n"
+        f"Tu solicitud de reserva fue {resultado}.\n\n"
+        f"Espacio: {reserva.get_espacio_display()}\n"
+        f"Fecha: {reserva.fecha:%d/%m/%Y}\n"
+        f"Horario: {reserva.bloque.hora_inicio:%H:%M} a {reserva.bloque.hora_fin:%H:%M}\n"
+    )
+    if reserva.estado == "rechazada":
+        cuerpo += f"Motivo del rechazo: {reserva.comentario_admin}\n"
+
+    enviado, detalle = enviar_correo_avb(
+        destinatarios=reserva.docente.email,
+        asunto=f"Reserva {resultado}",
+        cuerpo=cuerpo,
+    )
+    if not enviado:
+        messages.warning(
+            request,
+            f"No se pudo avisar por correo a {nombre_docente(reserva.docente)}: {detalle}",
+        )
 
 @login_required(login_url="login")
 @require_POST
 @rol_requerido("Administrador")
+@login_required(login_url="login")
+@require_POST
+@rol_requerido("Administrador")
 def aprobar_reserva(request, pk):
+    por_avisar = []
+
     with transaction.atomic():
         reserva = get_object_or_404(
             ReservaEspacio.objects.select_for_update(), pk=pk,
@@ -291,8 +320,9 @@ def aprobar_reserva(request, pk):
             reserva.revisada_en = ahora
             reserva.save()
 
-            descartadas = (
+            en_conflicto = list(
                 ReservaEspacio.objects
+                .select_for_update()
                 .filter(
                     espacio=reserva.espacio,
                     fecha=reserva.fecha,
@@ -300,13 +330,16 @@ def aprobar_reserva(request, pk):
                     estado="pendiente",
                 )
                 .exclude(pk=reserva.pk)
-                .update(
-                    estado="rechazada",
-                    revisada_por=request.user,
-                    revisada_en=ahora,
-                    comentario_admin="El espacio fue asignado a otro docente.",
-                )
             )
+            for otra in en_conflicto:
+                otra.estado = "rechazada"
+                otra.revisada_por = request.user
+                otra.revisada_en = ahora
+                otra.comentario_admin = "El espacio fue asignado a otro docente."
+                otra.save()
+
+            descartadas = len(en_conflicto)
+            por_avisar = [reserva, *en_conflicto]
 
             mensaje = (
                 f"Reserva aprobada para {nombre_docente(reserva.docente)}. "
@@ -315,6 +348,10 @@ def aprobar_reserva(request, pk):
             if descartadas:
                 mensaje += f" Se rechazaron {descartadas} solicitud(es) en conflicto."
             messages.success(request, mensaje)
+
+    # Los correos salen después de confirmar los cambios
+    for solicitud in por_avisar:
+        _avisar_resultado(request, solicitud)
 
     return _volver_a_solicitudes(request)
 
@@ -337,6 +374,6 @@ def rechazar_reserva(request, pk):
         reserva.comentario_admin = comentario
         reserva.save()
         messages.success(request, "La solicitud fue rechazada.")
+        _avisar_resultado(request, reserva)
 
     return _volver_a_solicitudes(request)
-# ===== Aprobar y rechazar reserva (administrador) =====

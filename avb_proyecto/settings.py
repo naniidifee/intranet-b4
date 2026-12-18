@@ -157,7 +157,8 @@ if not DEBUG:
 # ===== Reservas de espacios =====
 # Horas mínimas de anticipación para pedir un espacio
 RESERVA_ANTICIPACION_HORAS = 24
-# ===== Reservas de espacios =====
+# Horas mínimas para poder cancelar una reserva ya aprobada
+RESERVA_CANCELACION_HORAS = 24
 
 # ===== Correo =====
 # si GMAIL_USUARIO y GMAIL_CONTRASENA_APLICACION están en .env,
