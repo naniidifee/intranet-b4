@@ -1377,3 +1377,11 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Paginación de reservas */
+.reservas-paginas {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1rem 0;
+}
