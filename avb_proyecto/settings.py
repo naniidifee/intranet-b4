@@ -159,6 +159,8 @@ if not DEBUG:
 RESERVA_ANTICIPACION_HORAS = 24
 # Horas mínimas para poder cancelar una reserva ya aprobada
 RESERVA_CANCELACION_HORAS = 24
+# Filas por página en las listas de reservas
+RESERVAS_POR_PAGINA = 15
 
 # ===== Correo =====
 # si GMAIL_USUARIO y GMAIL_CONTRASENA_APLICACION están en .env,

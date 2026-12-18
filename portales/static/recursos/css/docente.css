@@ -1220,3 +1220,13 @@ button.reserva-pendiente small {
         padding: 0.5rem 1rem 1.5rem !important;
     }
 }
+
+
+
+/* Paginación de reservas */
+.reservas-paginas {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1rem 0;
+}

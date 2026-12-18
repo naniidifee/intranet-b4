@@ -89,6 +89,17 @@
                     </tbody>
                 </table>
             </div>
+            {% if solicitudes.has_other_pages %}
+                <nav class="reservas-paginas" aria-label="Paginación">
+                    {% if solicitudes.has_previous %}
+                        <a href="?estado={{ estado }}&amp;pagina={{ solicitudes.previous_page_number }}">« Anterior</a>
+                    {% endif %}
+                    <span>Página {{ solicitudes.number }} de {{ solicitudes.paginator.num_pages }}</span>
+                    {% if solicitudes.has_next %}
+                        <a href="?estado={{ estado }}&amp;pagina={{ solicitudes.next_page_number }}">Siguiente »</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
         {% else %}
             <div class="admin-reservas-vacio">
                 <i class="fa-regular fa-calendar-xmark"></i>

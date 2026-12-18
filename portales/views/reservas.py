@@ -24,6 +24,7 @@ from ..models import BloqueHorario, ReservaEspacio
 from .comun import nombre_docente, parsear_fecha
 from usuarios.permisos import rol_requerido
 from correo_avb.services import enviar_correo_avb
+from django.core.paginator import Paginator
 
 
 # ===== Disponibilidad semanal de un espacio (docente) =====
@@ -106,11 +107,13 @@ def reservar_espacios(request):
 
         filas.append(fila)
 
-    mis_solicitudes = (
-        ReservaEspacio.objects
-        .filter(docente=request.user)
-        .select_related("bloque")[:15]
-    )
+        mis_solicitudes = Paginator(
+            ReservaEspacio.objects
+            .filter(docente=request.user)
+            .select_related("bloque")
+            .order_by("-creada", "-pk"),
+            settings.RESERVAS_POR_PAGINA,
+        ).get_page(request.GET.get("pagina"))
 
     return render(
         request,

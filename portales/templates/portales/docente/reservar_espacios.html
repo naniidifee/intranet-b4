@@ -152,10 +152,21 @@
                 </tbody>
             </table>
         </div>
+         {% if mis_solicitudes.has_other_pages %}
+            <nav class="reservas-paginas" aria-label="Paginación">
+                {% if mis_solicitudes.has_previous %}
+                    <a href="?espacio={{ espacio }}&amp;semana={{ lunes|date:'Y-m-d' }}&amp;pagina={{ mis_solicitudes.previous_page_number }}">« Anterior</a>
+                {% endif %}
+                <span>Página {{ mis_solicitudes.number }} de {{ mis_solicitudes.paginator.num_pages }}</span>
+                {% if mis_solicitudes.has_next %}
+                    <a href="?espacio={{ espacio }}&amp;semana={{ lunes|date:'Y-m-d' }}&amp;pagina={{ mis_solicitudes.next_page_number }}">Siguiente »</a>
+                {% endif %}
+            </nav>
+        {% endif %}
     {% else %}
         <p class="reservas-vacio">Todavía no has enviado solicitudes.</p>
     {% endif %}
-
+    
     <dialog id="dialogo-reserva" class="reserva-dialogo">
         <form method="post" action="{% url 'solicitar_reserva' %}">
             {% csrf_token %}
