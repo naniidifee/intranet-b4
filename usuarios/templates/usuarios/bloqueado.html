@@ -1,0 +1,9 @@
+{% extends "intranet/base.html" %}
+
+{% block content %}
+<section style="max-width: 32rem; margin: 4rem auto; padding: 1rem; text-align: center;">
+    <h1>Acceso bloqueado temporalmente</h1>
+    <p>Hubo demasiados intentos fallidos. Espera 15 minutos y vuelve a intentarlo.</p>
+    <p><a href="{% url 'home' %}">Volver al sitio principal</a></p>
+</section>
+{% endblock %}

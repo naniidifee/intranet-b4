@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "60a45d97568275aac3f36eef1df5fe944a2a84b7e4f08f01394e78046dbb4056"
+            "sha256": "151f1aa2e7156517f391b8404898c4ed230d05d457ff5efcfbb633c74cab6f30"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -391,6 +391,15 @@
             ],
             "markers": "python_version >= '3.12'",
             "version": "==6.1.2"
+        },
+        "django-axes": {
+            "hashes": [
+                "sha256:863aef4563673c1e77bb3d21be1ba1d2612b0cf9d5365c27c9af9ae1c614c3c0",
+                "sha256:fb7b0322a09d8f090d5a980690cb5468dc1903d3d950f1968c4e067348d58059"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.11'",
+            "version": "==9.0.0"
         },
         "django-crispy-forms": {
             "hashes": [
