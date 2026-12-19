@@ -20,11 +20,21 @@ from django.utils.text import capfirst
 from django.views.decorators.http import require_POST
 
 from ..forms import SolicitudReservaForm, inicio_de_bloque
-from ..models import BloqueHorario, ReservaEspacio
+from ..models import BloqueHorario, ReservaEspacio, Sala
 from .comun import nombre_docente, parsear_fecha
 from usuarios.permisos import rol_requerido
 from correo_avb.services import enviar_correo_avb
 from django.core.paginator import Paginator
+
+
+# ===== Espacios reservables (M4) =====
+# Lista [(id, nombre)] de las salas marcadas como reservables y activas.
+def _espacios_reservables():
+    return [
+        (str(sala.pk), sala.nombre)
+        for sala in Sala.objects.filter(reservable=True, activa=True)
+    ]
+# ===== Espacios reservables (M4) =====
 
 
 # ===== Disponibilidad semanal de un espacio (docente) =====
@@ -35,7 +45,16 @@ from django.core.paginator import Paginator
 def reservar_espacios(request):
     ahora = timezone.localtime()
     hoy = ahora.date()
-    espacios = ReservaEspacio.ESPACIOS
+
+    # Espacios reservables del modelo Sala (M4). El valor es el id de la sala.
+    espacios = _espacios_reservables()
+    if not espacios:
+        messages.error(
+            request,
+            "Todavía no hay espacios reservables. Pide a Administración que "
+            "marque alguna sala como reservable.",
+        )
+        return redirect("home")
 
     espacio = request.GET.get("espacio", "")
     if espacio not in dict(espacios):
@@ -51,7 +70,7 @@ def reservar_espacios(request):
     reservas = (
         ReservaEspacio.objects
         .filter(
-            espacio=espacio,
+            espacio_id=espacio,
             fecha__range=(dias[0], dias[-1]),
             estado__in=["pendiente", "aprobada"],
         )
@@ -110,7 +129,7 @@ def reservar_espacios(request):
         mis_solicitudes = Paginator(
             ReservaEspacio.objects
             .filter(docente=request.user)
-            .select_related("bloque")
+            .select_related("bloque", "espacio")
             .order_by("-creada", "-pk"),
             settings.RESERVAS_POR_PAGINA,
         ).get_page(request.GET.get("pagina"))
@@ -138,8 +157,10 @@ def reservar_espacios(request):
 # ===== Solicitar y cancelar reserva (docente) =====
 # Después de cada acción se vuelve a la misma semana y espacio.
 def _volver_a_reservas(espacio, fecha):
+    # espacio puede ser una Sala o el id que vino en el formulario
+    espacio = str(getattr(espacio, "pk", espacio) or "")
     consulta = {}
-    if espacio in dict(ReservaEspacio.ESPACIOS):
+    if espacio in dict(_espacios_reservables()):
         consulta["espacio"] = espacio
     if fecha:
         consulta["semana"] = (fecha - timedelta(days=fecha.weekday())).isoformat()
@@ -226,7 +247,7 @@ def gestionar_reservas(request):
     if estado not in dict(filtros):
         estado = "pendiente"
 
-    base = ReservaEspacio.objects.select_related("docente__perfil", "bloque")
+    base = ReservaEspacio.objects.select_related("docente__perfil", "bloque", "espacio")
     conteos = {
         fila["estado"]: fila["total"]
         for fila in base.values("estado").annotate(total=Count("id"))
@@ -270,7 +291,7 @@ def _avisar_resultado(request, reserva):
     cuerpo = (
         f"Hola {nombre_docente(reserva.docente)},\n\n"
         f"Tu solicitud de reserva fue {resultado}.\n\n"
-        f"Espacio: {reserva.get_espacio_display()}\n"
+        f"Espacio: {reserva.espacio}\n"
         f"Fecha: {reserva.fecha:%d/%m/%Y}\n"
         f"Horario: {reserva.bloque.hora_inicio:%H:%M} a {reserva.bloque.hora_fin:%H:%M}\n"
     )

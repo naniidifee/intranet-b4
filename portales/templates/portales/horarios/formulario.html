@@ -4,7 +4,7 @@
 
 {% block extra_css %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}">
+<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=7">
 {% endblock %}
 
 {% block title %}{{ titulo }}{% endblock %}
@@ -38,4 +38,5 @@
         <a href="{% url 'gestionar_horarios' %}">Cancelar</a>
     </form>
 </section>
+<script src="{% static 'recursos/js/selector_multiple.js' %}?v=7" defer></script>
 {% endblock %}

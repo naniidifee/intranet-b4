@@ -3,6 +3,7 @@
 {% block title %}Usuarios registrados{% endblock %}
 
 {% block contenido_admin %}
+{% include "portales/parciales/tablas_datos.html" %}
 <section class="admin-listado">
     <h1>Usuarios registrados</h1>
     <p>Consulta las cuentas y sus roles en el sistema.</p>
@@ -13,15 +14,15 @@
 
     {% if perfiles %}
         <div class="tabla-usuarios-scroll">
-            <table class="tabla-usuarios">
+            <table class="tabla-usuarios" data-tabla data-por-pagina="25">
                 <thead>
                     <tr>
                         <th>Nombre completo</th>
                         <th>RUT</th>
-                        <th>Rol</th>
-                        <th>Curso</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
+                        <th data-filtro>Rol</th>
+                        <th data-filtro>Curso</th>
+                        <th data-filtro>Estado</th>
+                        <th data-sortable="false">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -52,9 +53,11 @@
                                     {% else %}
                                         <form method="post"
                                             action="{% url 'cambiar_estado_usuario' perfil.usuario.id %}"
-                                            class="form-estado">
+                                            class="form-estado"
+                                            data-nombre="{{ perfil.nombre_completo }}"
+                                            data-activo="{{ perfil.usuario.is_active|yesno:'si,no' }}">
                                             {% csrf_token %}
-                                            <button type="submit">
+                                            <button type="submit" class="{{ perfil.usuario.is_active|yesno:'desactivar,reactivar' }}">
                                                 {% if perfil.usuario.is_active %}
                                                     Desactivar
                                                 {% else %}
@@ -74,4 +77,43 @@
         <p>Aún no hay usuarios registrados.</p>
     {% endif %}
 </section>
+
+{# ===== Confirmar desactivación ===== #}
+{# Antes de desactivar o reactivar una cuenta se pregunta en esta ventana. #}
+<dialog class="dialogo-estado" id="dialogo-estado" aria-labelledby="dialogo-estado-titulo">
+    <h2 id="dialogo-estado-titulo"></h2>
+    <p></p>
+    <div>
+        <button type="button" class="cancelar">Cancelar</button>
+        <button type="button" class="confirmar"></button>
+    </div>
+</dialog>
+<script>
+    (function () {
+        const dialogo = document.getElementById("dialogo-estado");
+        const confirmar = dialogo.querySelector(".confirmar");
+        let formulario = null;
+
+        document.addEventListener("submit", function (evento) {
+            if (!evento.target.matches(".form-estado")) return;
+            evento.preventDefault();
+            formulario = evento.target;
+
+            const activo = formulario.dataset.activo === "si";
+            const accion = activo ? "Desactivar" : "Reactivar";
+            dialogo.querySelector("h2").textContent = `¿${accion} a ${formulario.dataset.nombre}?`;
+            dialogo.querySelector("p").textContent = activo
+                ? "No podrá entrar a la intranet y, si está conectado, se cerrará su sesión. Sus datos se conservan."
+                : "Podrá volver a entrar a la intranet con su misma contraseña.";
+            confirmar.textContent = accion;
+            confirmar.classList.toggle("desactivar", activo);
+            dialogo.showModal();
+        });
+
+        // submit() envía el formulario sin volver a preguntar
+        confirmar.addEventListener("click", function () { formulario.submit(); });
+        dialogo.querySelector(".cancelar").addEventListener("click", function () { dialogo.close(); });
+    })();
+</script>
+{# ===== Confirmar desactivación ===== #}
 {% endblock %}

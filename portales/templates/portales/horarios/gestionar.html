@@ -3,12 +3,13 @@
 
 {% block extra_css %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}">
+    <link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=7">
 {% endblock %}
 
 {% block title %}Gestión de horarios{% endblock %}
 
 {% block contenido_admin %}
+{% include "portales/parciales/tablas_datos.html" %}
 <section class="admin-listado gestion-horarios">
     {% if vista == "horarios" %}
         <div class="utp-panel-filtros utp-toolbar">
@@ -99,12 +100,6 @@
                 </form>
             </div>
         </div>
-
-        {% if messages %}
-            {% for message in messages %}
-                <p class="mensaje-exito">{{ message }}</p>
-            {% endfor %}
-        {% endif %}
 
         {% if curso_seleccionado %}
             <section class="horario-archivo-panel" aria-label="Horario en archivo">
@@ -309,28 +304,28 @@
         <h2 id="lista-clases">Clases registradas</h2>
         {% if clases %}
             <div class="tabla-usuarios-scroll">
-                <table class="tabla-usuarios">
+                <table class="tabla-usuarios" data-tabla data-por-pagina="25">
                     <thead>
                         <tr>
                             <th>Curso</th>
-                            <th>Día</th>
+                            <th data-filtro>Día</th>
                             <th>Jornada</th>
                             <th>Bloque</th>
                             <th>Horario</th>
-                            <th>Asignatura</th>
-                            <th>Docente</th>
-                            <th>Sala</th>
-                            <th>Tipo</th>
-                            <th>Grupo</th>
+                            <th data-filtro>Asignatura</th>
+                            <th data-filtro data-separador="/">Docente</th>
+                            <th data-filtro data-separador=",">Sala</th>
+                            <th data-filtro>Tipo</th>
+                            <th data-filtro>Grupo</th>
                             <th>Parte</th>
-                            <th>Acciones</th>
+                            <th data-sortable="false">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for clase in clases %}
                             <tr>
                                 <td>{{ clase.curso }}</td>
-                                <td>{{ clase.get_dia_display }}</td>
+                                <td data-order="{{ clase.dia }}">{{ clase.get_dia_display }}</td>
                                 <td>{{ clase.bloque.get_jornada_display }}</td>
                                 <td>{{ clase.bloque.numero }}</td>
                                 <td>
@@ -378,20 +373,36 @@
                     <div class="utp-cursos-grid">
                         {% for curso in cursos_tarjetas %}
                             {% if curso.nivel == valor %}
-                                <a class="utp-curso-card"
-                                   href="?vista=horarios&nivel={{ valor }}&curso={{ curso.nombre|urlencode }}&jornada={{ curso.jornada }}#horario-utp">
-                                    <i class="fa-solid fa-users"></i>
-                                    <strong>{{ curso.nombre }}</strong>
-                                    <span>Jornada: {{ curso.jornada_nombre }}</span>
-                                    <span>Bloques programados: {{ curso.bloques }}</span>
-                                    {% if curso.docentes %}
-                                        <small>
-                                            Docentes: {{ curso.docentes|join:", " }}
-                                        </small>
+                                <article class="utp-curso-card">
+                                    <a class="utp-curso-enlace"
+                                       href="?vista=horarios&nivel={{ valor }}&curso={{ curso.nombre|urlencode }}&jornada={{ curso.jornada }}#horario-utp">
+                                        <i class="fa-solid fa-users"></i>
+                                        <strong>{{ curso.nombre }}</strong>
+                                        <span>Jornada: {{ curso.jornada_nombre }}</span>
+                                        <span>Bloques programados: {{ curso.bloques }}</span>
+                                    </a>
+                                    {% if curso.total_docentes %}
+                                        <details class="utp-curso-docentes">
+                                            <summary>
+                                                <i class="fa-solid fa-chalkboard-user"></i>
+                                                {{ curso.total_docentes }} docente{{ curso.total_docentes|pluralize }}
+                                            </summary>
+                                            {% if curso.docentes %}
+                                                <ul class="docentes-nombres">
+                                                    {% for docente in curso.docentes %}<li>{{ docente }}</li>{% endfor %}
+                                                </ul>
+                                            {% endif %}
+                                            {% if curso.iniciales %}
+                                                <p>Con iniciales en el PDF</p>
+                                                <ul class="docentes-iniciales">
+                                                    {% for iniciales in curso.iniciales %}<li>{{ iniciales }}</li>{% endfor %}
+                                                </ul>
+                                            {% endif %}
+                                        </details>
                                     {% else %}
                                         <small>Sin docentes asignados</small>
                                     {% endif %}
-                                </a>
+                                </article>
                             {% endif %}
                         {% endfor %}
                     </div>
@@ -413,14 +424,14 @@
                     </div>
 
                     <div class="tabla-usuarios-scroll">
-                        <table class="tabla-usuarios">
+                        <table class="tabla-usuarios" data-tabla data-por-pagina="25">
                             <thead>
                                 <tr>
-                                    <th>Sala</th>
-                                    <th>Día</th>
-                                    <th>Horario</th>
-                                    <th>Curso</th>
-                                    <th>Asignatura</th>
+                                    <th data-filtro data-separador=",">Sala</th>
+                                    <th data-filtro>Día</th>
+                                    <th data-filtro>Horario</th>
+                                    <th data-filtro>Curso</th>
+                                    <th data-filtro>Asignatura</th>
                                     <th>Estado</th>
                                 </tr>
                             </thead>
@@ -428,7 +439,7 @@
                                 {% for clase in clases_con_sala %}
                                     <tr>
                                         <td>{{ clase.sala }}</td>
-                                        <td>{{ clase.get_dia_display }}</td>
+                                        <td data-order="{{ clase.dia }}">{{ clase.get_dia_display }}</td>
                                         <td>
                                             {{ clase.bloque.hora_inicio|time:"H:i" }}–
                                             {{ clase.bloque.hora_fin|time:"H:i" }}

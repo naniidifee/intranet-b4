@@ -4,6 +4,8 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+
+from .cursos import etiqueta_curso, nivel_de_curso
 # Create your models here.
 
 class BloqueHorario(models.Model):
@@ -87,6 +89,104 @@ class BloqueHorario(models.Model):
         )
 
 
+# ===== Salas y espacios del liceo (M4) =====
+# Reemplaza las dos listas fijas que había (salas del horario y espacios
+# de reservas). Se edita desde el admin de Django.
+# "reservable" indica si los docentes pueden pedirla en Reservar espacios.
+class Sala(models.Model):
+    TIPOS = [
+        ("sala", "Sala de clases"),
+        ("laboratorio", "Laboratorio"),
+        ("taller", "Taller"),
+        ("gimnasio", "Gimnasio"),
+        ("biblioteca", "Biblioteca"),
+        ("exterior", "Espacio exterior"),
+        ("otro", "Otro"),
+    ]
+
+    nombre = models.CharField(max_length=50, unique=True)
+    tipo = models.CharField(max_length=20, choices=TIPOS, default="sala")
+    pabellon = models.CharField("pabellón", max_length=50, blank=True)
+    capacidad = models.PositiveSmallIntegerField(null=True, blank=True)
+    reservable = models.BooleanField(default=False)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name = "sala o espacio"
+        verbose_name_plural = "salas y espacios"
+
+    def __str__(self):
+        return self.nombre
+
+    @staticmethod
+    def clave(nombre):
+        """Clave para comparar nombres: "MAT 1", "mat1" y "MAT1" son la misma sala."""
+        return "".join((nombre or "").split()).upper()
+
+    @classmethod
+    def buscar_o_crear(cls, nombre):
+        """Devuelve la sala con ese nombre (sin importar espacios ni mayúsculas)
+        o la crea si no existe."""
+        clave = cls.clave(nombre)
+        for sala in cls.objects.all():
+            if cls.clave(sala.nombre) == clave:
+                return sala
+        return cls.objects.create(nombre=nombre.strip())
+# ===== Salas y espacios del liceo (M4) =====
+
+
+# ===== Cursos del liceo (M5) =====
+# Reemplaza la lista fija que estaba en cursos.py. Se edita desde el admin.
+# Lo usan las clases, los usuarios y los horarios subidos como archivo, así
+# "1c510" y "1C 510" ya no pueden quedar como dos cursos distintos.
+class Curso(models.Model):
+    codigo = models.CharField("código", max_length=25, unique=True)
+    activo = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["codigo"]
+        verbose_name = "curso"
+        verbose_name_plural = "cursos"
+
+    def __str__(self):
+        return self.codigo
+
+    @property
+    def nivel(self):
+        return nivel_de_curso(self.codigo)
+
+    @property
+    def nombre_largo(self):
+        """Nombre para las listas: "3° Medio B — Turismo (510)"."""
+        if not self.nivel:
+            return self.codigo
+        return f"{self.nivel}° Medio {etiqueta_curso(self.codigo)}"
+
+    @staticmethod
+    def clave(codigo):
+        """Clave para comparar: "1c510" y "1C 510" son el mismo curso."""
+        return "".join((codigo or "").split()).upper()
+
+    @classmethod
+    def buscar(cls, codigo):
+        """Devuelve el curso con ese código (sin importar espacios ni
+        mayúsculas) o None si no existe."""
+        clave = cls.clave(codigo)
+        for curso in cls.objects.all():
+            if cls.clave(curso.codigo) == clave:
+                return curso
+        return None
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        repetido = Curso.buscar(self.codigo)
+        if repetido and repetido.pk != self.pk:
+            raise ValidationError({"codigo": f"Ya existe el curso {repetido}."})
+# ===== Cursos del liceo (M5) =====
+
+
 class ClaseHorario(models.Model):
     DIAS = [
         (1, "Lunes"),
@@ -115,7 +215,11 @@ class ClaseHorario(models.Model):
         ("segunda_mitad", "Segunda mitad"),
     ]
 
-    curso = models.CharField(max_length=25)
+    curso = models.ForeignKey(
+        Curso,
+        on_delete=models.PROTECT,
+        related_name="clases",
+    )
     dia = models.PositiveSmallIntegerField(choices=DIAS)
     bloque = models.ForeignKey(
         BloqueHorario,
@@ -123,9 +227,17 @@ class ClaseHorario(models.Model):
         related_name="clases",
     )
     asignatura = models.CharField(max_length=100)
+    # Docentes con cuenta en la intranet (M5): con esto se arma "Mi horario".
+    docentes = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="clases_docente",
+    )
+    # Nombre que se muestra en el horario, tal como viene del PDF de aSc.
     # 200 caracteres: en aSc una clase puede tener muchos docentes ("SA / JBA / NXG / ...")
     docente = models.CharField(max_length=200)
-    sala = models.CharField(max_length=50, blank=True)
+    # Una clase puede usar varias salas a la vez (ej. "MAT4, MAT9" en aSc)
+    salas = models.ManyToManyField(Sala, blank=True, related_name="clases")
     tipo = models.CharField(
         max_length=20,
         choices=TIPOS,
@@ -144,7 +256,7 @@ class ClaseHorario(models.Model):
 
     class Meta:
         ordering = [
-            "curso",
+            "curso__codigo",
             "dia",
             "bloque__jornada",
             "bloque__orden",
@@ -160,6 +272,12 @@ class ClaseHorario(models.Model):
         verbose_name = "clase de horario"
         verbose_name_plural = "clases de horario"
 
+    @property
+    def sala(self):
+        """Nombres de las salas separados por coma (para mostrar en plantillas).
+        Usa prefetch_related("salas") en las consultas para no repetir consultas."""
+        return ", ".join(sala.nombre for sala in self.salas.all())
+
     # ===== Grupos y segmentos que se pisan (M7) =====
     # Dos clases del mismo curso, día y bloque chocan si se cruzan en el
     # grupo Y en el tiempo a la vez:
@@ -169,7 +287,7 @@ class ClaseHorario(models.Model):
     def clean(self):
         from django.core.exceptions import ValidationError
 
-        if not (self.curso and self.dia and self.bloque_id):
+        if not (self.curso_id and self.dia and self.bloque_id):
             return
 
         grupos = (
@@ -185,7 +303,7 @@ class ClaseHorario(models.Model):
         choque = (
             ClaseHorario.objects
             .filter(
-                curso__iexact=self.curso.strip(),
+                curso_id=self.curso_id,
                 dia=self.dia,
                 bloque_id=self.bloque_id,
                 grupo__in=grupos,
@@ -209,14 +327,18 @@ class ClaseHorario(models.Model):
 def ruta_horario(instance, filename):
     """Guarda el archivo dentro de horarios con un nombre único."""
     extension = os.path.splitext(filename)[1].lower()
-    curso = re.sub(r"[^A-Za-z0-9]+", "-", instance.curso).strip("-") or "curso"
+    curso = re.sub(r"[^A-Za-z0-9]+", "-", instance.curso.codigo).strip("-") or "curso"
     return f"horarios/{curso}-{uuid.uuid4().hex[:8]}{extension}"
 
 
 class HorarioArchivo(models.Model):
     """Horario de un curso subido como PDF o imagen."""
 
-    curso = models.CharField(max_length=25, unique=True)
+    curso = models.OneToOneField(
+        Curso,
+        on_delete=models.PROTECT,
+        related_name="horario_archivo",
+    )
     archivo = models.FileField(upload_to=ruta_horario)
     actualizado = models.DateTimeField(auto_now=True)
     subido_por = models.ForeignKey(
@@ -228,7 +350,7 @@ class HorarioArchivo(models.Model):
     )
 
     class Meta:
-        ordering = ["curso"]
+        ordering = ["curso__codigo"]
         verbose_name = "horario en archivo"
         verbose_name_plural = "horarios en archivo"
 
@@ -249,7 +371,7 @@ class HorarioArchivo(models.Model):
 
     @property
     def nombre_descarga(self):
-        curso = re.sub(r"[^A-Za-z0-9]+", "-", self.curso).strip("-") or "curso"
+        curso = re.sub(r"[^A-Za-z0-9]+", "-", self.curso.codigo).strip("-") or "curso"
         return f"horario-{curso}{self.extension}"
 
     def delete(self, *args, **kwargs):
@@ -264,14 +386,6 @@ class HorarioArchivo(models.Model):
 class ReservaEspacio(models.Model):
     """Solicitud de un docente para usar un espacio del liceo."""
 
-    ESPACIOS = [
-        ("biblioteca", "Biblioteca"),
-        ("laboratorio", "Laboratorio"),
-        ("gimnasio", "Gimnasio"),
-        ("cancha", "Cancha"),
-        ("patio_central", "Patio central"),
-    ]
-
     ESTADOS = [
         ("pendiente", "Pendiente"),
         ("aprobada", "Aprobada"),
@@ -284,7 +398,12 @@ class ReservaEspacio(models.Model):
         on_delete=models.CASCADE,
         related_name="reservas_espacios",
     )
-    espacio = models.CharField(max_length=30, choices=ESPACIOS)
+    espacio = models.ForeignKey(
+        Sala,
+        on_delete=models.PROTECT,
+        related_name="reservas",
+        limit_choices_to={"reservable": True},
+    )
     fecha = models.DateField()
     bloque = models.ForeignKey(
         BloqueHorario,
@@ -327,7 +446,7 @@ class ReservaEspacio(models.Model):
 
     def __str__(self):
         return (
-            f"{self.get_espacio_display()} - "
+            f"{self.espacio} - "
             f"{self.fecha:%d/%m/%Y} - {self.get_estado_display()}"
         )
 

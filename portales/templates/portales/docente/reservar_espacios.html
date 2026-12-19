@@ -5,10 +5,6 @@
 {% block contenido_docente %}
 <section class="docente-reservas">
 
-    {% for message in messages %}
-        <p class="reservas-mensaje {{ message.tags }}">{{ message }}</p>
-    {% endfor %}
-
     <div class="reservas-controles">
         <div class="reservas-fecha">
             <i class="fa-solid fa-calendar-days"></i>
@@ -141,7 +137,7 @@
                 <tbody>
                     {% for reserva in mis_solicitudes %}
                         <tr>
-                            <td>{{ reserva.get_espacio_display }}</td>
+                            <td>{{ reserva.espacio }}</td>
                             <td>{{ reserva.fecha|date:"D j M Y"|capfirst }}</td>
                             <td>{{ reserva.bloque.hora_inicio|time:"H:i" }}–{{ reserva.bloque.hora_fin|time:"H:i" }}</td>
                             <td>{{ reserva.motivo }}</td>

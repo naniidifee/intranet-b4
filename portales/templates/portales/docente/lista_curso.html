@@ -3,6 +3,7 @@
 {% block titulo_docente %}Lista de Curso{% endblock %}
 
 {% block contenido_docente %}
+{% include "portales/parciales/tablas_datos.html" %}
 <section class="docente-lista-curso">
 
     <h2>
@@ -39,13 +40,13 @@
     </div>
 
     <div class="lista-curso-tabla-contenedor">
-        <table class="lista-curso-tabla">
+        <table class="lista-curso-tabla" data-tabla data-sin-paginas>
             <thead>
                 <tr>
                     <th>#</th>
                     <th>Nombre completo</th>
                     <th>RUT</th>
-                    <th>Firma</th>
+                    <th data-sortable="false">Firma</th>
                 </tr>
             </thead>
             <tbody>

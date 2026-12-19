@@ -3,13 +3,53 @@ from datetime import datetime, timedelta
 
 from django import forms
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils import timezone
 
-from usuarios.models import perfil
+from .cursos import NIVELES
+from .docentes import clave_nombre, cuentas_por_nombre, ids_docentes, separar_nombres
+from .models import BloqueHorario, ClaseHorario, Curso, HorarioArchivo, ReservaEspacio, Sala
 
-from .cursos import CURSOS_CHOICES, codigo_de_curso
-from .models import BloqueHorario, ClaseHorario, HorarioArchivo, ReservaEspacio
 
+# ===== Lista de cursos para los formularios (M5) =====
+# Muestra los cursos activos agrupados por nivel (1° Medio, 2° Medio...).
+# El valor de cada opción es el código ("3B 510"), igual que en las URLs.
+# La usan los formularios de portales y de usuarios.
+class CursosPorNivel(forms.models.ModelChoiceIterator):
+    def __iter__(self):
+        yield ("", self.field.empty_label)
+        cursos = list(self.queryset)
+        for nivel, nombre in NIVELES + [("", "Otros")]:
+            opciones = [self.choice(curso) for curso in cursos if curso.nivel == nivel]
+            if opciones:
+                yield (nombre, opciones)
+
+
+class CursoField(forms.ModelChoiceField):
+    iterator = CursosPorNivel
+
+    def __init__(self, **kwargs):
+        kwargs.setdefault("queryset", Curso.objects.filter(activo=True))
+        kwargs.setdefault("empty_label", "Selecciona un curso")
+        kwargs.setdefault("label", "Curso")
+        super().__init__(to_field_name="codigo", **kwargs)
+
+    def label_from_instance(self, curso):
+        return curso.nombre_largo
+
+    def incluir(self, curso):
+        """Agrega el curso ya guardado, por si ahora está inactivo."""
+        self.queryset = Curso.objects.filter(Q(activo=True) | Q(pk=curso.pk))
+# ===== Lista de cursos para los formularios (M5) =====
+
+
+# ===== Lista de docentes con cuenta (M5) =====
+# Muestra nombre y RUT, porque puede haber dos docentes con el mismo nombre.
+class DocentesField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, usuario):
+        return f"{usuario.perfil.nombre_completo} ({usuario.perfil.rut})"
+# ===== Lista de docentes con cuenta (M5) =====
 
 
 class BloqueHorarioForm(forms.ModelForm):
@@ -57,22 +97,14 @@ class BloqueHorarioForm(forms.ModelForm):
 
         return datos
 
-ESPACIOS = [("", "Selecciona una sala o espacio")]
-
-for numero in range(1, 41):
-    nombre = f"Sala {numero:02}"
-    ESPACIOS.append((nombre, nombre))
-
-ESPACIOS += [
-    ("Biblioteca", "Biblioteca"),
-    ("Laboratorio", "Laboratorio"),
-    ("Gimnasio", "Gimnasio"),
-    ("Cancha", "Cancha"),
-    ("Patio central", "Patio central"),
-]
-
-
 class ClaseHorarioForm(forms.ModelForm):
+    curso = CursoField()
+    docentes = DocentesField(
+        queryset=get_user_model().objects.none(),
+        required=False,
+        label="Docentes con cuenta",
+    )
+
     class Meta:
         model = ClaseHorario
         fields = [
@@ -80,19 +112,18 @@ class ClaseHorarioForm(forms.ModelForm):
             "dia",
             "bloque",
             "asignatura",
+            "docentes",
             "docente",
-            "sala",
+            "salas",
             "tipo",
             "grupo",
             "segmento",
         ]
         labels = {
-            "curso": "Curso",
             "dia": "Día",
             "bloque": "Bloque de clase",
             "asignatura": "Asignatura",
-            "docente": "Profesor/a",
-            "sala": "Sala",
+            "salas": "Salas o espacios",
             "tipo": "Tipo de asignatura",
             "grupo": "Grupo",
             "segmento": "Parte del bloque",
@@ -108,75 +139,85 @@ class ClaseHorarioForm(forms.ModelForm):
             tipo="clase"
         )
 
-        opciones_sala = ESPACIOS.copy()
-        sala_actual = self.instance.sala
+        # ===== Salas desde el modelo Sala (M4) =====
+        # Se pueden elegir varias. Se muestran las salas activas y, al editar,
+        # también las que la clase ya tenía aunque estén desactivadas.
+        salas = Sala.objects.filter(activa=True)
+        if self.instance.pk:
+            salas = salas | Sala.objects.filter(clases=self.instance)
+        self.fields["salas"].queryset = salas.distinct().order_by("nombre")
+        # data-desplegable: selector_multiple.js lo muestra como un select normal
+        # y deja las salas elegidas debajo (se pueden agregar varias).
+        self.fields["salas"].widget.attrs.update({
+            "data-desplegable": "",
+            "data-vacio": "Selecciona una sala",
+            "data-agregar": "Agregar otra sala",
+        })
+        # ===== Salas desde el modelo Sala (M4) =====
 
-        if sala_actual and sala_actual not in dict(opciones_sala):
-            opciones_sala.insert(
-                1,
-                (sala_actual, f"{sala_actual} (nombre actual)"),
-            )
+        # ===== Curso y docentes (M5) =====
+        # Se ofrecen los docentes activos y, al editar, también los que la
+        # clase ya tenía. "Nombre en el horario" guarda el texto del PDF
+        # ("SA / JBA"), porque no todos esos docentes tienen cuenta.
+        docentes = Q(perfil__rol__nombre="Docente", is_active=True)
+        self.nombre_automatico = ""
+        if self.instance.pk:
+            self.initial["curso"] = self.instance.curso
+            self.fields["curso"].incluir(self.instance.curso)
+            actuales = list(self.instance.docentes.select_related("perfil"))
+            docentes |= Q(pk__in=[usuario.pk for usuario in actuales])
+            self.nombre_automatico = _unir_nombres(actuales)
 
-        self.fields["sala"] = forms.ChoiceField(
-            choices=opciones_sala,
-            required=False,
-            label="Sala o espacio",
+        self.fields["docentes"].queryset = (
+            get_user_model().objects
+            .filter(docentes, perfil__isnull=False)
+            .select_related("perfil")
+            .order_by("perfil__nombre_completo")
         )
-
-        # ===== Curso y docente desde listas =====
-        # Curso: lista de cursos del liceo. Docente: docentes registrados.
-        # Si la clase ya tenía un valor que no está en la lista (por ejemplo
-        # las iniciales que vienen del PDF de aSc), se agrega como opción para
-        # no perderlo al editar.
-        curso_actual = (self.instance.curso or "").strip()
-        opciones_curso = list(CURSOS_CHOICES)
-        if curso_actual:
-            codigo = codigo_de_curso(curso_actual)
-            if codigo:
-                self.initial.setdefault("curso", codigo)
-            else:
-                opciones_curso.append((curso_actual, f"{curso_actual} (nombre actual)"))
-
-        self.fields["curso"] = forms.ChoiceField(
-            choices=opciones_curso,
-            label="Curso",
+        self.fields["docentes"].widget.attrs.update({
+            "data-desplegable": "",
+            "data-vacio": "Selecciona un docente",
+            "data-agregar": "Agregar otro docente",
+        })
+        # El nombre no se escribe: se elige de los que ya están en el horario
+        nombres = (
+            ClaseHorario.objects.exclude(docente="")
+            .order_by("docente").values_list("docente", flat=True).distinct()
         )
-
-        docentes = (
-            perfil.objects
-            .filter(rol__nombre="Docente", usuario__is_active=True)
-            .exclude(nombre_completo="")
-            .order_by("nombre_completo")
-            .values_list("nombre_completo", flat=True)
-            .distinct()
-        )
-        opciones_docente = [("", "Selecciona un docente")] + [
-            (nombre, nombre) for nombre in docentes
-        ]
-        docente_actual = (self.instance.docente or "").strip()
-        if docente_actual and docente_actual not in dict(opciones_docente):
-            opciones_docente.insert(
-                1,
-                (docente_actual, f"{docente_actual} (nombre actual)"),
-            )
-
         self.fields["docente"] = forms.ChoiceField(
-            choices=opciones_docente,
-            label="Profesor/a",
+            choices=[("", "Automático: los docentes elegidos")]
+            + [(nombre, nombre) for nombre in nombres],
+            required=False,
+            label="Nombre en el horario",
         )
-        # ===== Curso y docente desde listas =====
+        # ===== Curso y docentes (M5) =====
 
-    def clean_curso(self):
-        return self.cleaned_data["curso"].strip()
+    # ===== Nombre que se muestra en el horario (M5) =====
+    # Si está vacío, o era el que se armó solo, se arma de nuevo con los
+    # docentes elegidos. Si se elige otro nombre del horario sin indicar
+    # docentes, se asocian las cuentas que tengan ese nombre.
+    def _completar_nombre(self, datos):
+        nombre = (datos.get("docente") or "").strip()
+        if nombre == self.nombre_automatico:
+            nombre = _unir_nombres(datos.get("docentes") or [])
+        elif nombre != (self.instance.docente or "").strip() and not datos.get("docentes"):
+            datos["docentes"] = self.fields["docentes"].queryset.filter(
+                pk__in=ids_docentes(nombre, cuentas_por_nombre())
+            )
+        datos["docente"] = nombre
+        if not nombre and "docentes" not in self.errors and "docente" not in self.errors:
+            self.add_error("docentes", "Elige un docente o un nombre del horario.")
+    # ===== Nombre que se muestra en el horario (M5) =====
 
     # ===== Cruces de docente y sala (M6 / HU08) =====
-    # Un docente o una sala no puede estar en dos cursos distintos el mismo
-    # día y bloque. Si es la misma asignatura se permite: es una clase
-    # conjunta (ej. TALLER ELECTIVO con varios cursos y los mismos docentes).
-    # Docente y sala pueden traer varios nombres ("SA / JBA", "MAT4,MAT9"):
-    # se compara cada nombre por separado.
+    # Un docente o una sala no puede estar en dos clases el mismo día y bloque:
+    # ni en otro curso, ni en el otro grupo (A/B) del mismo curso.
+    # Excepción: clase conjunta, como la arma aSc. Es la misma asignatura y
+    # comparten al menos DOS docentes (ej. MATEMÁTICA con "JBA / NXG / GTA" en
+    # varios cursos). Un docente solo no puede hacer dos clases a la vez.
     def clean(self):
         datos = super().clean()
+        self._completar_nombre(datos)
         curso = datos.get("curso")
         dia = datos.get("dia")
         bloque = datos.get("bloque")
@@ -190,52 +231,90 @@ class ClaseHorarioForm(forms.ModelForm):
             if segmento == "completo"
             else {"completo", segmento}
         )
-        docentes = _nombres(datos.get("docente"), "/")
-        salas = _nombres(datos.get("sala"), ",/")
+        por_nombre = cuentas_por_nombre()
+        docentes = _docentes_de(datos.get("docente"), datos.get("docentes") or [], por_nombre)
+        salas = {sala.pk: sala.nombre for sala in datos.get("salas") or []}
 
         otras_clases = (
             ClaseHorario.objects
             .filter(dia=dia, bloque=bloque, segmento__in=segmentos)
-            .exclude(curso__iexact=curso)
             .exclude(pk=self.instance.pk)
+            .select_related("curso")
+            .prefetch_related("salas", "docentes__perfil")
         )
 
         for otra in otras_clases:
-            if otra.asignatura.strip().casefold() == asignatura:
+            # Mismo curso y grupos que se pisan: ya lo avisa el modelo (M7)
+            if otra.curso == curso and {otra.grupo, datos.get("grupo")} != {"A", "B"}:
+                continue
+
+            comunes, cantidad = _docentes_en_comun(
+                docentes, _docentes_de(otra.docente, otra.docentes.all(), por_nombre)
+            )
+            if cantidad >= 2 and otra.asignatura.strip().casefold() == asignatura:
                 continue  # clase conjunta
 
-            docente_comun = docentes.keys() & _nombres(otra.docente, "/").keys()
-            if docente_comun:
-                nombres = ", ".join(sorted(docentes[n] for n in docente_comun))
-                self.add_error(
-                    "docente",
-                    f"{nombres} ya tiene clase con "
-                    f"{otra.curso} ({otra.asignatura}) el {otra.get_dia_display()} "
-                    f"en este bloque.",
-                )
+            grupo = "" if otra.grupo == "todos" else f", {otra.get_grupo_display()}"
+            lugar = (
+                f"{otra.curso} ({otra.asignatura}{grupo}) el {otra.get_dia_display()} "
+                f"en este bloque."
+            )
+            if comunes:
+                self.add_error("docentes", f"{', '.join(comunes)} ya tiene clase con {lugar}")
                 break
 
-            sala_comun = salas.keys() & _nombres(otra.sala, ",/").keys()
+            sala_comun = salas.keys() & {sala.pk for sala in otra.salas.all()}
             if sala_comun:
                 nombres = ", ".join(sorted(salas[n] for n in sala_comun))
-                self.add_error(
-                    "sala",
-                    f"La sala {nombres} ya está ocupada por "
-                    f"{otra.curso} ({otra.asignatura}) el {otra.get_dia_display()} "
-                    f"en este bloque.",
-                )
+                self.add_error("salas", f"La sala {nombres} ya está ocupada por {lugar}")
                 break
 
         return datos
 
 
-def _nombres(texto, separadores):
-    """Separa "SA / JBA" o "MAT4,MAT9" en {"SA": "SA", "JBA": "JBA"}.
-    La clave va en mayúsculas para comparar; el valor es el nombre original."""
-    texto = texto or ""
-    for separador in separadores:
-        texto = texto.replace(separador, "|")
-    return {parte.strip().upper(): parte.strip() for parte in texto.split("|") if parte.strip()}
+def _nombres_de_cuentas(usuarios):
+    """{id de la cuenta: nombre del docente}"""
+    return {usuario.pk: usuario.perfil.nombre_completo.strip() for usuario in usuarios}
+
+
+def _unir_nombres(usuarios):
+    """Nombres de los docentes como en aSc: "Ana Soto / Miguel Díaz"."""
+    return " / ".join(sorted(_nombres_de_cuentas(usuarios).values()))
+
+
+def _docentes_de(texto, usuarios, por_nombre):
+    """Docentes de una clase: (nombres del horario, cuentas, nombres de cuentas).
+    "NN" se omite: en aSc significa que aún no hay docente."""
+    nombres = {
+        clave_nombre(nombre): nombre
+        for nombre in separar_nombres(texto)
+        if "NN" not in clave_nombre(nombre)
+    }
+    elegidas = _nombres_de_cuentas(usuarios)
+    cuentas = elegidas.keys() | ids_docentes(texto, por_nombre)
+    return nombres, cuentas, elegidas
+
+
+def _docentes_en_comun(unos, otros):
+    """(nombres para el mensaje, cantidad de docentes) que están en las dos clases."""
+    nombres, cuentas, elegidas = unos
+    otros_nombres, otras_cuentas, otras_elegidas = otros
+
+    # Dos docentes distintos, con cuenta y el mismo nombre, no chocan
+    tocayos = (
+        {clave_nombre(nombre) for nombre in elegidas.values()}
+        & {clave_nombre(nombre) for nombre in otras_elegidas.values()}
+    )
+    por_texto = {clave for clave in nombres.keys() & otros_nombres.keys() if clave not in tocayos}
+    por_cuenta = cuentas & otras_cuentas
+
+    mensaje = {nombres[clave] for clave in por_texto}
+    if not mensaje and por_cuenta:
+        mensaje = {
+            elegidas.get(pk) or otras_elegidas.get(pk) or "El docente" for pk in por_cuenta
+        }
+    # Una persona puede coincidir por su cuenta y por su nombre: no se suma dos veces
+    return sorted(mensaje), max(len(por_texto), len(por_cuenta))
 # ===== Cruces de docente y sala (M6 / HU08) =====
 
 class HorarioArchivoForm(forms.Form):
@@ -249,7 +328,7 @@ class HorarioArchivoForm(forms.Form):
     }
     TAMANO_MAXIMO = 10 * 1024 * 1024  # 10 MB
 
-    curso = forms.ChoiceField(choices=CURSOS_CHOICES, label="Curso")
+    curso = CursoField()
     archivo = forms.FileField(
         label="Archivo del horario (PDF o PNG)",
         widget=forms.ClearableFileInput(
@@ -330,7 +409,10 @@ def inicio_de_bloque(fecha, bloque):
 class SolicitudReservaForm(forms.Form):
     """Datos que envía un docente para pedir un espacio."""
 
-    espacio = forms.ChoiceField(choices=ReservaEspacio.ESPACIOS)
+    espacio = forms.ModelChoiceField(
+        queryset=Sala.objects.filter(reservable=True, activa=True),
+        error_messages={"invalid_choice": "Elige un espacio disponible para reservas."},
+    )
     fecha = forms.DateField(input_formats=["%Y-%m-%d"])
     bloque = forms.ModelChoiceField(
         queryset=BloqueHorario.objects.filter(tipo="clase"),

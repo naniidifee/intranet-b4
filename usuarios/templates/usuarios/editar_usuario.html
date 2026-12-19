@@ -1,5 +1,12 @@
 {% extends "portales/base_administrador.html" %}
 
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=7">
+{% endblock %}
+
 {% block title %}Editar usuario{% endblock %}
 
 {% block contenido_admin %}
@@ -33,4 +40,23 @@
         <a href="{% url 'listar_usuarios' %}">Cancelar</a>
     </form>
 </section>
+
+<script src="{% static 'recursos/js/selector_multiple.js' %}?v=7" defer></script>
+<script>
+    // ===== Nombre en el horario =====
+    // Solo se muestra cuando el rol elegido es Docente.
+    (function () {
+        const rol = document.getElementById("id_rol");
+        const campo = document.getElementById("id_nombres_horario").closest(".campo-formulario");
+
+        function actualizar() {
+            const esDocente = rol.options[rol.selectedIndex].text === "Docente";
+            campo.style.display = esDocente ? "" : "none";
+        }
+
+        rol.addEventListener("change", actualizar);
+        actualizar();
+    })();
+    // ===== Nombre en el horario =====
+</script>
 {% endblock %}

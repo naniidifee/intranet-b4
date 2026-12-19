@@ -153,7 +153,7 @@ def crear_usuario(request):
 def listar_usuarios(request):
     perfiles = (
         perfil.objects
-        .select_related("usuario", "rol")
+        .select_related("usuario", "rol", "curso")
         .order_by("nombre_completo")
     )
 
@@ -167,7 +167,7 @@ def listar_usuarios(request):
 @rol_requerido("Administrador")
 def editar_usuario(request, usuario_id):
     perfil_obj = get_object_or_404(
-        perfil.objects.select_related("usuario", "rol"),
+        perfil.objects.select_related("usuario", "rol", "curso"),
         usuario_id=usuario_id,
     )
 
@@ -209,4 +209,6 @@ def cambiar_estado_usuario(request, usuario_id):
     usuario.is_active = not usuario.is_active
     usuario.save(update_fields=["is_active"])
 
+    estado = "reactivada" if usuario.is_active else "desactivada"
+    messages.success(request, f"La cuenta de {perfil_obj.nombre_completo} fue {estado}.")
     return redirect("listar_usuarios")

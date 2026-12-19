@@ -16,7 +16,8 @@ from datetime import time
 import pdfplumber
 from django.db import transaction
 
-from .models import BloqueHorario, ClaseHorario
+from .docentes import cuentas_por_nombre, ids_docentes
+from .models import BloqueHorario, ClaseHorario, Curso, Sala
 
 TOLERANCIA = 1.5
 MAX_PAGINAS = 100
@@ -441,6 +442,10 @@ def comparar_bloques(datos):
 # En una sola transacción: ajusta los bloques del sistema a los del PDF
 # (sin borrar ninguno, así las reservas existentes se conservan), borra las
 # clases de los cursos importados y crea las nuevas (una por bloque).
+# Las salas del PDF ("MAT4,MAT9") se buscan en el modelo Sala y, si no
+# existen, se crean (M4). Lo mismo con los cursos (M5).
+# Los docentes se asocian a su cuenta por el nombre; las asociaciones hechas
+# a mano en el mismo curso y con el mismo texto ("SA / JBA") se conservan.
 @transaction.atomic
 def aplicar_importacion(datos):
     existentes = list(BloqueHorario.objects.select_for_update())
@@ -460,11 +465,49 @@ def aplicar_importacion(datos):
         if bloque["tipo"] == "clase":
             por_numero[bloque["numero"]] = actual
 
+    salas = {Sala.clave(sala.nombre): sala for sala in Sala.objects.all()}
+
+    def salas_de(texto):
+        resultado = []
+        for nombre in re.split(r"[,/]", texto or ""):
+            nombre = nombre.strip()
+            if not nombre:
+                continue
+            clave = Sala.clave(nombre)
+            if clave not in salas:
+                salas[clave] = Sala.objects.create(nombre=nombre)
+            resultado.append(salas[clave])
+        return resultado
+
+    cursos = {Curso.clave(curso.codigo): curso for curso in Curso.objects.all()}
+    cuentas = cuentas_por_nombre()
+
     eliminadas = 0
     nuevas = []
-    for curso, clases in datos["cursos"].items():
-        eliminadas += ClaseHorario.objects.filter(curso__iexact=curso).delete()[0]
+    salas_por_clase = []
+    docentes_por_clase = []
+    for codigo, clases in datos["cursos"].items():
+        clave = Curso.clave(codigo)
+        if clave not in cursos:
+            cursos[clave] = Curso.objects.create(codigo=codigo)
+        curso = cursos[clave]
+
+        anteriores = ClaseHorario.objects.filter(curso=curso)
+        asociados = {}
+        for texto, usuario_id in (
+            anteriores.order_by()
+            .filter(docentes__isnull=False)
+            .values_list("docente", "docentes")
+        ):
+            asociados.setdefault(texto, set()).add(usuario_id)
+        eliminadas += anteriores.count()
+        anteriores.delete()
         for clase in clases:
+            salas_clase = salas_de(clase["sala"])
+            docentes_clase = (
+                ids_docentes(clase["docente"], cuentas)
+                | asociados.get(clase["docente"], set())
+            )
             for numero in clase["bloques"]:
                 nuevas.append(ClaseHorario(
                     curso=curso,
@@ -472,12 +515,27 @@ def aplicar_importacion(datos):
                     bloque=por_numero[numero],
                     asignatura=clase["asignatura"],
                     docente=clase["docente"],
-                    sala=clase["sala"],
                     tipo=clase["tipo"],
                     grupo=clase["grupo"],
                     segmento="completo",
                 ))
+                salas_por_clase.append(salas_clase)
+                docentes_por_clase.append(docentes_clase)
 
     ClaseHorario.objects.bulk_create(nuevas)
+
+    Relacion = ClaseHorario.salas.through
+    Relacion.objects.bulk_create([
+        Relacion(clasehorario_id=nueva.pk, sala_id=sala.pk)
+        for nueva, salas_clase in zip(nuevas, salas_por_clase)
+        for sala in {s.pk: s for s in salas_clase}.values()
+    ])
+
+    RelacionDocente = ClaseHorario.docentes.through
+    RelacionDocente.objects.bulk_create([
+        RelacionDocente(clasehorario_id=nueva.pk, user_id=usuario_id)
+        for nueva, docentes_clase in zip(nuevas, docentes_por_clase)
+        for usuario_id in docentes_clase
+    ])
     return {"cursos": len(datos["cursos"]), "clases": len(nuevas), "eliminadas": eliminadas}
 # ===== Guardar la importación =====

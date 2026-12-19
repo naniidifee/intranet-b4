@@ -82,6 +82,8 @@
     {% endblock %}
   </main>
 
+  {% block notificaciones %}{% include "intranet/parciales/notificaciones.html" %}{% endblock %}
+
   {% block extra_js %}<script src="{% static 'recursos/js/noticias.js' %}"></script>{% endblock %}
 
 </body>

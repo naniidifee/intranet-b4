@@ -16,7 +16,17 @@ class perfil(models.Model):
     rol = models.ForeignKey(Rol, on_delete=models.RESTRICT, default=rol_defecto)
     nombre_completo= models.CharField(max_length=25)
     rut = models.CharField(max_length=10, unique=True)
-    curso = models.CharField( max_length=25)
+    # Curso del estudiante (modelo Curso, M5). Vacío para los demás roles.
+    curso = models.ForeignKey(
+        "portales.Curso",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="perfiles",
+    )
+    # Solo docentes: cómo aparece en el PDF de aSc ("DÍAZ, MIGUEL / MD").
+    # Se elige de una lista al editar el usuario (M5).
+    nombres_horario = models.CharField(max_length=200, blank=True, default="")
 
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
 

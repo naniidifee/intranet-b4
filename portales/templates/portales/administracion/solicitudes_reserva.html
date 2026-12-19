@@ -12,10 +12,6 @@
         </div>
     </header>
 
-    {% for message in messages %}
-        <p class="admin-reservas-mensaje {{ message.tags }}">{{ message }}</p>
-    {% endfor %}
-
     <div class="admin-reservas-resumen">
         <article><strong>{{ total_pendientes }}</strong><span>Pendientes</span></article>
         <article><strong>{{ total_aprobadas }}</strong><span>Aprobadas</span></article>
@@ -54,7 +50,7 @@
                                     {{ solicitud.docente_nombre }}
                                     <small>Solicitada el {{ solicitud.creada|date:"d/m/Y H:i" }}</small>
                                 </td>
-                                <td>{{ solicitud.get_espacio_display }}</td>
+                                <td>{{ solicitud.espacio }}</td>
                                 <td>{{ solicitud.fecha|date:"D j M Y"|capfirst }}</td>
                                 <td>{{ solicitud.bloque.hora_inicio|time:"H:i" }}–{{ solicitud.bloque.hora_fin|time:"H:i" }}</td>
                                 <td>{{ solicitud.motivo }}</td>
@@ -70,15 +66,21 @@
                                             <form method="post" action="{% url 'aprobar_reserva' solicitud.pk %}">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="estado_filtro" value="{{ estado }}">
-                                                <button type="submit" class="aprobar">Aprobar</button>
+                                                <button type="submit" class="aprobar">
+                                                    <i class="fa-solid fa-check"></i> Aprobar
+                                                </button>
                                             </form>
-                                            <form method="post" action="{% url 'rechazar_reserva' solicitud.pk %}">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="estado_filtro" value="{{ estado }}">
-                                                <input type="text" name="comentario" maxlength="200"
-                                                       placeholder="Motivo del rechazo" aria-label="Motivo del rechazo" required>
-                                                <button type="submit" class="rechazar">Rechazar</button>
-                                            </form>
+                                            {# El motivo se pide al abrir "Rechazar" #}
+                                            <details>
+                                                <summary class="rechazar"><i class="fa-solid fa-xmark"></i> Rechazar</summary>
+                                                <form method="post" action="{% url 'rechazar_reserva' solicitud.pk %}">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="estado_filtro" value="{{ estado }}">
+                                                    <input type="text" name="comentario" maxlength="200"
+                                                           placeholder="Motivo del rechazo" aria-label="Motivo del rechazo" required>
+                                                    <button type="submit" class="confirmar-rechazo">Enviar rechazo</button>
+                                                </form>
+                                            </details>
                                         </div>
                                     {% else %}
                                         —

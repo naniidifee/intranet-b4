@@ -3,6 +3,7 @@ from datetime import date
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 
 from django.http import Http404, HttpResponseRedirect
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -14,6 +15,7 @@ from django.views.decorators.http import require_POST
 from .data import ESPECIALIDADES_DATA, equipo_data
 from .forms import NoticiaForm
 from .models import Noticia, Taller
+from portales.notificaciones import avisar_al_entrar
 from usuarios.permisos import rol_requerido
 
 
@@ -48,11 +50,18 @@ def intranet_login(request):
         user = authenticate(request, username=usuario, password=contrasena)
 
         if user is not None:
+            ultimo_acceso = user.last_login  # login() lo reemplaza por ahora
             login(request, user)
-            messages.success(request, f'Bienvenido/a {user.username}')
+            avisar_al_entrar(request, user, ultimo_acceso)
             if destino:
                 return HttpResponseRedirect(destino)
             return redirect('intranet_dashboard')
+
+        # Cuenta desactivada: se avisa solo si la contraseña es correcta, para
+        # no revelar a otras personas qué cuentas existen.
+        desactivado = User.objects.filter(username=usuario, is_active=False).first()
+        if desactivado and desactivado.check_password(contrasena or ""):
+            messages.error(request, 'Tu cuenta está desactivada. Comunícate con la administración del liceo.')
         else:
             messages.error(request, 'Credenciales incorrectas. Verifique su usuario y contraseña.')
 

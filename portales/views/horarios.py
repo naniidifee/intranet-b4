@@ -16,9 +16,10 @@ from django.urls import reverse
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
-from ..cursos import CURSOS_CATALOGO, NIVELES, etiqueta_curso, nivel_de_curso
+from ..cursos import NIVELES, etiqueta_curso, nivel_de_curso
+from ..docentes import nombres_para_mostrar
 from ..forms import BloqueHorarioForm, ClaseHorarioForm, HorarioArchivoForm
-from ..models import BloqueHorario, ClaseHorario, HorarioArchivo
+from ..models import BloqueHorario, ClaseHorario, Curso, HorarioArchivo, Sala
 from ..servicios_horario import dias_del_bloque
 from usuarios.permisos import es_administrador, rol_requerido
 
@@ -36,12 +37,12 @@ def gestionar_horarios(request):
 
     cursos = list(
         ClaseHorario.objects
-        .order_by("curso")
-        .values_list("curso", flat=True)
+        .order_by("curso__codigo")
+        .values_list("curso__codigo", flat=True)
         .distinct()
     )
 
-    # --- Filtro por nivel y curso (catálogo en cursos.py) ---
+    # --- Filtro por nivel y curso (modelo Curso, M5) ---
     nivel_solicitado = request.GET.get("nivel", "")
     niveles_validos = [valor for valor, _ in NIVELES]
     nivel_seleccionado = (
@@ -51,7 +52,8 @@ def gestionar_horarios(request):
     )
 
     cursos_nivel = [
-        curso for curso in CURSOS_CATALOGO
+        curso
+        for curso in Curso.objects.filter(activo=True).values_list("codigo", flat=True)
         if not nivel_seleccionado
         or nivel_de_curso(curso) == nivel_seleccionado
     ]
@@ -72,7 +74,7 @@ def gestionar_horarios(request):
     )
 
     archivo_horario = (
-        HorarioArchivo.objects.filter(curso=curso_seleccionado).first()
+        HorarioArchivo.objects.filter(curso__codigo=curso_seleccionado).first()
         if curso_seleccionado else None
     )
 
@@ -92,8 +94,9 @@ def gestionar_horarios(request):
 
         clases = list(
             ClaseHorario.objects
-            .filter(curso__iexact=curso_seleccionado)
-            .select_related("bloque")
+            .filter(curso__codigo=curso_seleccionado)
+            .select_related("bloque", "curso")
+            .prefetch_related("salas")
             .order_by("bloque__jornada", "dia", "grupo", "segmento")
         ) if curso_seleccionado else []
     else:
@@ -106,10 +109,11 @@ def gestionar_horarios(request):
         clases = list(
             ClaseHorario.objects
             .filter(
-                curso__iexact=curso_seleccionado,
+                curso__codigo=curso_seleccionado,
                 bloque__jornada=jornada_seleccionada,
             )
-            .select_related("bloque")
+            .select_related("bloque", "curso")
+            .prefetch_related("salas")
             .order_by("dia", "grupo", "segmento")
         ) if curso_seleccionado else []
 
@@ -117,25 +121,23 @@ def gestionar_horarios(request):
     clases_por_curso = {}
     for clase in (
         ClaseHorario.objects
-        .select_related("bloque")
+        .select_related("bloque", "curso")
         .order_by("bloque__jornada", "bloque__orden")
     ):
-        clases_por_curso.setdefault(clase.curso.casefold(), []).append(clase)
+        clases_por_curso.setdefault(clase.curso.codigo, []).append(clase)
 
     cursos_tarjetas = []
 
     for nombre_curso in cursos:
-        clases_curso = clases_por_curso.get(nombre_curso.casefold(), [])
+        clases_curso = clases_por_curso.get(nombre_curso, [])
 
         if not clases_curso:
             continue
 
         primer_bloque = clases_curso[0].bloque
-        docentes_curso = sorted({
-            clase.docente.strip()
-            for clase in clases_curso
-            if clase.docente and clase.docente.strip()
-        })
+        docentes_curso, iniciales_curso = nombres_para_mostrar(
+            clase.docente for clase in clases_curso
+        )
 
         cursos_tarjetas.append({
             "nombre": nombre_curso,
@@ -144,6 +146,8 @@ def gestionar_horarios(request):
             "jornada_nombre": primer_bloque.get_jornada_display(),
             "bloques": len({clase.bloque_id for clase in clases_curso}),
             "docentes": docentes_curso,
+            "iniciales": iniciales_curso,
+            "total_docentes": len(docentes_curso) + len(iniciales_curso),
         })
 
     # --- Grilla bloques x días (servicio compartido) ---
@@ -165,19 +169,17 @@ def gestionar_horarios(request):
 
         matriz.append(fila)
 
-    # --- Vista de salas ---
-    clases_con_sala = list(
+    # --- Vista de salas (con el modelo Sala, M4) ---
+    clases_con_sala = sorted(
         ClaseHorario.objects
-        .exclude(sala__isnull=True)
-        .exclude(sala__exact="")
-        .select_related("bloque")
-        .order_by("sala", "dia", "bloque__orden")
+        .filter(salas__isnull=False)
+        .distinct()
+        .select_related("bloque", "curso")
+        .prefetch_related("salas"),
+        key=lambda clase: (clase.sala.casefold(), clase.dia, clase.bloque.orden),
     )
 
-    salas_ocupadas_count = len({
-        clase.sala.strip().casefold()
-        for clase in clases_con_sala
-    })
+    salas_ocupadas_count = Sala.objects.filter(clases__isnull=False).distinct().count()
 
     return render(
         request,
@@ -215,10 +217,10 @@ def limpiar_horario_curso(request):
         messages.error(request, "Selecciona un curso antes de limpiar.")
     else:
         cantidad = ClaseHorario.objects.filter(
-            curso__iexact=curso
+            curso__codigo=curso
         ).count()
 
-        ClaseHorario.objects.filter(curso__iexact=curso).delete()
+        ClaseHorario.objects.filter(curso__codigo=curso).delete()
 
         messages.success(
             request,
@@ -369,7 +371,7 @@ def subir_horario_archivo(request):
             f"El horario de {horario.curso} fue publicado y ya aparece "
             "en la intranet de los estudiantes del curso.",
         )
-        return _redirigir_a_horario(horario.curso)
+        return _redirigir_a_horario(horario.curso.codigo)
 
     return render(
         request,
@@ -390,7 +392,7 @@ def subir_horario_archivo(request):
 @rol_requerido("Administrador")
 def eliminar_horario_archivo(request, pk):
     horario = get_object_or_404(HorarioArchivo, pk=pk)
-    curso = horario.curso
+    curso = horario.curso.codigo
     horario.delete()
     messages.success(request, f"Se eliminó el horario en archivo de {curso}.")
     return _redirigir_a_horario(curso)
@@ -406,7 +408,7 @@ def ver_horario_archivo(request, pk):
             perfil = request.user.perfil
             permitido = (
                 perfil.rol.nombre == "Estudiante"
-                and (perfil.curso or "").strip().lower() == horario.curso.lower()
+                and perfil.curso_id == horario.curso_id
             )
         except AttributeError:
             permitido = False
