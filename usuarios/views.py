@@ -30,7 +30,7 @@ def solicitar_recuperacion(request):
 
     return render(
         request,
-        "usuarios/solicitar_recuperacion.html",
+        "usuarios/soli1citar_recuperacion.html",
         {"form": form},
     )
 
