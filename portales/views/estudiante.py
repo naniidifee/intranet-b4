@@ -25,20 +25,20 @@ def horario_estudiante(request):
     if perfil_estudiante.rol.nombre != "Estudiante":
         raise PermissionDenied
 
-    curso = (perfil_estudiante.curso or "").strip()
+    curso = perfil_estudiante.curso  # None si aún no tiene
     bloques = []
     electividades = []
     talleres = []
 
     archivo_horario = (
-        HorarioArchivo.objects.filter(curso__iexact=curso).first()
+        HorarioArchivo.objects.filter(curso=curso).first()
         if curso else None
     )
 
     if curso:
         clases_qs = (
             ClaseHorario.objects
-            .filter(curso__iexact=curso)
+            .filter(curso=curso)
             .select_related("bloque")
             .prefetch_related("salas")
             .order_by("bloque__jornada", "bloque__orden", "dia", "grupo")
@@ -57,7 +57,7 @@ def horario_estudiante(request):
         franjas = (
             BloqueHorario.objects
             .filter(
-                Q(clases__curso__iexact=curso)
+                Q(clases__curso=curso)
                 | Q(tipo__in=["recreo", "almuerzo"], jornada__in=jornadas)
             )
             .distinct()
@@ -83,10 +83,10 @@ def horario_estudiante(request):
 
     companeros = (
         Usuario.objects
-        .filter(perfil__curso__iexact=curso, perfil__rol__nombre="Estudiante")
-        .select_related("perfil")
+        .filter(perfil__curso=curso, perfil__rol__nombre="Estudiante")
+        .select_related("perfil__curso")
         .order_by("perfil__nombre_completo")
-    )
+    ) if curso else Usuario.objects.none()
 
     return render(
         request,

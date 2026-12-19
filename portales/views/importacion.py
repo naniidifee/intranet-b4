@@ -115,7 +115,8 @@ def vista_previa_importacion(request):
         len(clase["bloques"]) for clases in datos["cursos"].values() for clase in clases
     )
     cursos_con_clases = set(
-        ClaseHorario.objects.filter(curso__in=cursos).values_list("curso", flat=True)
+        ClaseHorario.objects.filter(curso__codigo__in=cursos)
+        .values_list("curso__codigo", flat=True)
     )
 
     return render(

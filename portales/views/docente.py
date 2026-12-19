@@ -14,24 +14,21 @@ from usuarios.permisos import rol_requerido
 
 # ===== Lista de curso del docente =====
 # Muestra los estudiantes de los cursos donde el docente hace clases.
-# Nota: ClaseHorario.docente es texto; se busca por el nombre del perfil
-# (se cambiará a ForeignKey en la tarea M5).
+# Las clases se buscan por la cuenta del docente (M5) y no por el nombre:
+# así "Ana Soto" no ve los cursos de "Juliana Soto".
 @login_required(login_url="login")
 @rol_requerido("Docente")
 def lista_curso_docente(request):
     perfil = request.user.perfil
     nombre_docente = perfil.nombre_completo or request.user.username
 
-    clases_docente = ClaseHorario.objects.filter(
-        docente__icontains=nombre_docente
-    )
+    clases_docente = ClaseHorario.objects.filter(docentes=request.user)
 
     cursos = list(
         clases_docente
-        .exclude(curso="")
-        .values_list("curso", flat=True)
+        .order_by("curso__codigo")
+        .values_list("curso__codigo", flat=True)
         .distinct()
-        .order_by("curso")
     )
 
     curso_seleccionado = request.GET.get("curso", "")
@@ -45,7 +42,7 @@ def lista_curso_docente(request):
             Usuario.objects
             .filter(
                 perfil__rol__nombre="Estudiante",
-                perfil__curso__iexact=curso_seleccionado,
+                perfil__curso__codigo=curso_seleccionado,
             )
             .select_related("perfil")
             .order_by("perfil__nombre_completo")
@@ -53,7 +50,7 @@ def lista_curso_docente(request):
 
         asignaturas = (
             clases_docente
-            .filter(curso__iexact=curso_seleccionado)
+            .filter(curso__codigo=curso_seleccionado)
             .values_list("asignatura", flat=True)
             .distinct()
             .order_by("asignatura")
@@ -91,8 +88,8 @@ def horario_docente(request):
 
     clases = (
         ClaseHorario.objects
-        .filter(docente__icontains=nombre_docente)
-        .select_related("bloque")
+        .filter(docentes=request.user)
+        .select_related("bloque", "curso")
         .prefetch_related("salas")
         .order_by(
             "dia",

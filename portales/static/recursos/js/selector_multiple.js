@@ -1,6 +1,7 @@
 /* ===== Select con opciones para elegir varias =====
    Convierte un <select multiple data-desplegable> en un <select> normal.
    Cada opción elegida aparece debajo con una ✕ para quitarla.
+   Textos del select: data-vacio (nada elegido) y data-agregar.
    El <select> original queda oculto y se mantiene sincronizado, así el
    formulario de Django recibe los mismos datos de siempre. */
 document.addEventListener("DOMContentLoaded", function () {
@@ -19,7 +20,7 @@ function crearSelect(original) {
         var marcadas = opciones.filter(function (opcion) { return opcion.selected; });
 
         lista.replaceChildren(
-            new Option(marcadas.length ? "Agregar otra sala" : "Selecciona una sala", "")
+            new Option(marcadas.length ? original.dataset.agregar : original.dataset.vacio, "")
         );
         opciones.forEach(function (opcion) {
             if (!opcion.selected) {

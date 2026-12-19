@@ -4,7 +4,8 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.core.exceptions import ValidationError
 
-from portales.cursos import CURSOS_CHOICES, codigo_de_curso
+from portales.docentes import asociar_clases, claves_del_docente, nombres_disponibles
+from portales.forms import CursoField
 from .models import Rol, perfil, SolicitudRecuperacion
 from .validators import MENSAJE_FORMATO_RUT, PATRON_RUT_HTML, validar_rut
 
@@ -27,11 +28,7 @@ class CrearUsuarioForm(UserCreationForm):
         choices=ROLES,
         label="Rol",
     )
-    curso = forms.ChoiceField(
-        choices=CURSOS_CHOICES,
-        required=False,
-        label="Curso",
-    )
+    curso = CursoField(required=False)
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -65,7 +62,7 @@ class CrearUsuarioForm(UserCreationForm):
 
         if (
             datos.get("rol") == "Estudiante"
-            and not datos.get("curso", "").strip()
+            and not datos.get("curso")
         ):
             self.add_error("curso", "Indica el curso del estudiante.")
 
@@ -82,17 +79,21 @@ class CrearUsuarioForm(UserCreationForm):
 
             rol, _ = Rol.objects.get_or_create(nombre=rol_nombre)
 
-            perfil.objects.create(
+            usuario.perfil = perfil.objects.create(
                 usuario=usuario,
                 nombre_completo=self.cleaned_data["nombre_completo"],
                 rut=usuario.username,
                 curso=(
-                    self.cleaned_data.get("curso", "").strip()
+                    self.cleaned_data.get("curso")
                     if rol_nombre == "Estudiante"
-                    else ""
+                    else None
                 ),
                 rol=rol,
             )
+
+            # M5: si el horario ya tiene clases con su nombre, se le asocian
+            if rol_nombre == "Docente":
+                asociar_clases(usuario)
 
         return usuario
 
@@ -138,21 +139,27 @@ class SolicitudRecuperacionForm(forms.ModelForm):
         return self.cleaned_data["curso"].strip()
 
 # ===== Editar usuario =====
-# El curso se elige de la lista de cursos del liceo (no se escribe).
-# Si el curso guardado estaba escrito distinto ("1c510"), se preselecciona
-# el que corresponde ("1C 510"); si no existe en la lista, se agrega como opción.
+# El curso se elige de la lista de cursos (modelo Curso, M5). Si el curso
+# guardado está inactivo, igual aparece para no perderlo.
+# Para los docentes, "Nombre en el horario" ofrece los nombres e iniciales que
+# están guardados en el horario; con eso se le asocian todas sus clases.
 class EditarPerfilUsuarioForm(forms.ModelForm):
     email = forms.EmailField(required=False, label="Correo")
-    field_order = ("nombre_completo", "email", "rol", "curso")
-    curso = forms.ChoiceField(
-        choices=CURSOS_CHOICES,
+    field_order = ("nombre_completo", "email", "rol", "curso", "nombres_horario")
+    curso = CursoField(required=False)
+    nombres_horario = forms.MultipleChoiceField(
         required=False,
-        label="Curso",
+        label="Nombre en el horario (docentes)",
+        widget=forms.SelectMultiple(attrs={
+            "data-desplegable": "",
+            "data-vacio": "Selecciona un nombre del horario",
+            "data-agregar": "Agregar otro nombre o iniciales",
+        }),
     )
 
     class Meta:
         model = perfil
-        fields = ("nombre_completo", "rol", "curso")
+        fields = ("nombre_completo", "rol", "curso", "nombres_horario")
         labels = {
             "nombre_completo": "Nombre completo",
             "rol": "Rol",
@@ -161,23 +168,39 @@ class EditarPerfilUsuarioForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.initial["email"] = self.instance.usuario.email
-        actual = (self.instance.curso or "").strip()
-        if actual and not self.is_bound:
-            codigo = codigo_de_curso(actual)
-            if codigo:
-                self.initial["curso"] = codigo
-            else:
-                self.fields["curso"].choices = list(CURSOS_CHOICES) + [
-                    (actual, f"{actual} (guardado, no está en la lista)")
-                ]
-                self.initial["curso"] = actual
-        elif actual and not codigo_de_curso(actual):
-            self.fields["curso"].choices = list(CURSOS_CHOICES) + [(actual, actual)]
+        if self.instance.curso:
+            self.initial["curso"] = self.instance.curso
+            self.fields["curso"].incluir(self.instance.curso)
+
+        self.fields["nombres_horario"].choices = [
+            (nombre, nombre) for nombre in nombres_disponibles(self.instance)
+        ]
+        self.initial["nombres_horario"] = [
+            nombre for nombre in self.instance.nombres_horario.split(" / ") if nombre
+        ]
+        # Se guarda antes de validar, porque al validar cambia self.instance
+        self.claves_antes = claves_del_docente(self.instance.usuario)
+
+    def clean_nombres_horario(self):
+        nombres = " / ".join(self.cleaned_data["nombres_horario"])
+        if len(nombres) > 200:
+            raise ValidationError("Elegiste demasiados nombres.")
+        return nombres
 
     def clean(self):
         datos = super().clean()
         rol = datos.get("rol")
         if rol and rol.nombre == "Estudiante" and not datos.get("curso"):
             self.add_error("curso", "Indica el curso del estudiante.")
+        if rol and rol.nombre != "Docente":
+            datos["nombres_horario"] = ""
         return datos
+
+    @transaction.atomic
+    def save(self, commit=True):
+        perfil_guardado = super().save(commit)
+        # M5: las clases del docente siguen a los nombres elegidos
+        if commit:
+            asociar_clases(perfil_guardado.usuario, antes=self.claves_antes)
+        return perfil_guardado
 # ===== Editar usuario =====
