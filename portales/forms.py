@@ -8,7 +8,7 @@ from django.utils import timezone
 from usuarios.models import perfil
 
 from .cursos import CURSOS_CHOICES, codigo_de_curso
-from .models import BloqueHorario, ClaseHorario, HorarioArchivo, ReservaEspacio
+from .models import BloqueHorario, ClaseHorario, HorarioArchivo, ReservaEspacio, Sala
 
 
 
@@ -57,21 +57,6 @@ class BloqueHorarioForm(forms.ModelForm):
 
         return datos
 
-ESPACIOS = [("", "Selecciona una sala o espacio")]
-
-for numero in range(1, 41):
-    nombre = f"Sala {numero:02}"
-    ESPACIOS.append((nombre, nombre))
-
-ESPACIOS += [
-    ("Biblioteca", "Biblioteca"),
-    ("Laboratorio", "Laboratorio"),
-    ("Gimnasio", "Gimnasio"),
-    ("Cancha", "Cancha"),
-    ("Patio central", "Patio central"),
-]
-
-
 class ClaseHorarioForm(forms.ModelForm):
     class Meta:
         model = ClaseHorario
@@ -81,7 +66,7 @@ class ClaseHorarioForm(forms.ModelForm):
             "bloque",
             "asignatura",
             "docente",
-            "sala",
+            "salas",
             "tipo",
             "grupo",
             "segmento",
@@ -92,7 +77,7 @@ class ClaseHorarioForm(forms.ModelForm):
             "bloque": "Bloque de clase",
             "asignatura": "Asignatura",
             "docente": "Profesor/a",
-            "sala": "Sala",
+            "salas": "Salas o espacios",
             "tipo": "Tipo de asignatura",
             "grupo": "Grupo",
             "segmento": "Parte del bloque",
@@ -108,20 +93,18 @@ class ClaseHorarioForm(forms.ModelForm):
             tipo="clase"
         )
 
-        opciones_sala = ESPACIOS.copy()
-        sala_actual = self.instance.sala
-
-        if sala_actual and sala_actual not in dict(opciones_sala):
-            opciones_sala.insert(
-                1,
-                (sala_actual, f"{sala_actual} (nombre actual)"),
-            )
-
-        self.fields["sala"] = forms.ChoiceField(
-            choices=opciones_sala,
-            required=False,
-            label="Sala o espacio",
+        # ===== Salas desde el modelo Sala (M4) =====
+        # Se pueden elegir varias. Se muestran las salas activas y, al editar,
+        # también las que la clase ya tenía aunque estén desactivadas.
+        salas = Sala.objects.filter(activa=True)
+        if self.instance.pk:
+            salas = salas | Sala.objects.filter(clases=self.instance)
+        self.fields["salas"].queryset = salas.distinct().order_by("nombre")
+        self.fields["salas"].widget.attrs["size"] = 8
+        self.fields["salas"].help_text = (
+            "Mantén presionado Ctrl (o Cmd en Mac) para elegir más de una."
         )
+        # ===== Salas desde el modelo Sala (M4) =====
 
         # ===== Curso y docente desde listas =====
         # Curso: lista de cursos del liceo. Docente: docentes registrados.
@@ -173,8 +156,8 @@ class ClaseHorarioForm(forms.ModelForm):
     # Un docente o una sala no puede estar en dos cursos distintos el mismo
     # día y bloque. Si es la misma asignatura se permite: es una clase
     # conjunta (ej. TALLER ELECTIVO con varios cursos y los mismos docentes).
-    # Docente y sala pueden traer varios nombres ("SA / JBA", "MAT4,MAT9"):
-    # se compara cada nombre por separado.
+    # El docente puede traer varios nombres ("SA / JBA"): se compara cada
+    # nombre por separado. Las salas se comparan por el modelo Sala (M4).
     def clean(self):
         datos = super().clean()
         curso = datos.get("curso")
@@ -191,13 +174,14 @@ class ClaseHorarioForm(forms.ModelForm):
             else {"completo", segmento}
         )
         docentes = _nombres(datos.get("docente"), "/")
-        salas = _nombres(datos.get("sala"), ",/")
+        salas = {sala.pk: sala.nombre for sala in datos.get("salas") or []}
 
         otras_clases = (
             ClaseHorario.objects
             .filter(dia=dia, bloque=bloque, segmento__in=segmentos)
             .exclude(curso__iexact=curso)
             .exclude(pk=self.instance.pk)
+            .prefetch_related("salas")
         )
 
         for otra in otras_clases:
@@ -215,11 +199,11 @@ class ClaseHorarioForm(forms.ModelForm):
                 )
                 break
 
-            sala_comun = salas.keys() & _nombres(otra.sala, ",/").keys()
+            sala_comun = salas.keys() & {sala.pk for sala in otra.salas.all()}
             if sala_comun:
                 nombres = ", ".join(sorted(salas[n] for n in sala_comun))
                 self.add_error(
-                    "sala",
+                    "salas",
                     f"La sala {nombres} ya está ocupada por "
                     f"{otra.curso} ({otra.asignatura}) el {otra.get_dia_display()} "
                     f"en este bloque.",
@@ -230,7 +214,7 @@ class ClaseHorarioForm(forms.ModelForm):
 
 
 def _nombres(texto, separadores):
-    """Separa "SA / JBA" o "MAT4,MAT9" en {"SA": "SA", "JBA": "JBA"}.
+    """Separa "SA / JBA" en {"SA": "SA", "JBA": "JBA"}.
     La clave va en mayúsculas para comparar; el valor es el nombre original."""
     texto = texto or ""
     for separador in separadores:
@@ -330,7 +314,10 @@ def inicio_de_bloque(fecha, bloque):
 class SolicitudReservaForm(forms.Form):
     """Datos que envía un docente para pedir un espacio."""
 
-    espacio = forms.ChoiceField(choices=ReservaEspacio.ESPACIOS)
+    espacio = forms.ModelChoiceField(
+        queryset=Sala.objects.filter(reservable=True, activa=True),
+        error_messages={"invalid_choice": "Elige un espacio disponible para reservas."},
+    )
     fecha = forms.DateField(input_formats=["%Y-%m-%d"])
     bloque = forms.ModelChoiceField(
         queryset=BloqueHorario.objects.filter(tipo="clase"),

@@ -40,6 +40,7 @@ def horario_estudiante(request):
             ClaseHorario.objects
             .filter(curso__iexact=curso)
             .select_related("bloque")
+            .prefetch_related("salas")
             .order_by("bloque__jornada", "bloque__orden", "dia", "grupo")
         )
 

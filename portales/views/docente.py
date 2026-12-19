@@ -93,6 +93,7 @@ def horario_docente(request):
         ClaseHorario.objects
         .filter(docente__icontains=nombre_docente)
         .select_related("bloque")
+        .prefetch_related("salas")
         .order_by(
             "dia",
             "bloque__jornada",

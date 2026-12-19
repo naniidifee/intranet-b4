@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 
 from ..cursos import CURSOS_CATALOGO, NIVELES, etiqueta_curso, nivel_de_curso
 from ..forms import BloqueHorarioForm, ClaseHorarioForm, HorarioArchivoForm
-from ..models import BloqueHorario, ClaseHorario, HorarioArchivo
+from ..models import BloqueHorario, ClaseHorario, HorarioArchivo, Sala
 from ..servicios_horario import dias_del_bloque
 from usuarios.permisos import es_administrador, rol_requerido
 
@@ -94,6 +94,7 @@ def gestionar_horarios(request):
             ClaseHorario.objects
             .filter(curso__iexact=curso_seleccionado)
             .select_related("bloque")
+            .prefetch_related("salas")
             .order_by("bloque__jornada", "dia", "grupo", "segmento")
         ) if curso_seleccionado else []
     else:
@@ -110,6 +111,7 @@ def gestionar_horarios(request):
                 bloque__jornada=jornada_seleccionada,
             )
             .select_related("bloque")
+            .prefetch_related("salas")
             .order_by("dia", "grupo", "segmento")
         ) if curso_seleccionado else []
 
@@ -165,19 +167,17 @@ def gestionar_horarios(request):
 
         matriz.append(fila)
 
-    # --- Vista de salas ---
-    clases_con_sala = list(
+    # --- Vista de salas (con el modelo Sala, M4) ---
+    clases_con_sala = sorted(
         ClaseHorario.objects
-        .exclude(sala__isnull=True)
-        .exclude(sala__exact="")
+        .filter(salas__isnull=False)
+        .distinct()
         .select_related("bloque")
-        .order_by("sala", "dia", "bloque__orden")
+        .prefetch_related("salas"),
+        key=lambda clase: (clase.sala.casefold(), clase.dia, clase.bloque.orden),
     )
 
-    salas_ocupadas_count = len({
-        clase.sala.strip().casefold()
-        for clase in clases_con_sala
-    })
+    salas_ocupadas_count = Sala.objects.filter(clases__isnull=False).distinct().count()
 
     return render(
         request,

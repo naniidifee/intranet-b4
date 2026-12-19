@@ -87,6 +87,53 @@ class BloqueHorario(models.Model):
         )
 
 
+# ===== Salas y espacios del liceo (M4) =====
+# Reemplaza las dos listas fijas que había (salas del horario y espacios
+# de reservas). Se edita desde el admin de Django.
+# "reservable" indica si los docentes pueden pedirla en Reservar espacios.
+class Sala(models.Model):
+    TIPOS = [
+        ("sala", "Sala de clases"),
+        ("laboratorio", "Laboratorio"),
+        ("taller", "Taller"),
+        ("gimnasio", "Gimnasio"),
+        ("biblioteca", "Biblioteca"),
+        ("exterior", "Espacio exterior"),
+        ("otro", "Otro"),
+    ]
+
+    nombre = models.CharField(max_length=50, unique=True)
+    tipo = models.CharField(max_length=20, choices=TIPOS, default="sala")
+    pabellon = models.CharField("pabellón", max_length=50, blank=True)
+    capacidad = models.PositiveSmallIntegerField(null=True, blank=True)
+    reservable = models.BooleanField(default=False)
+    activa = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["nombre"]
+        verbose_name = "sala o espacio"
+        verbose_name_plural = "salas y espacios"
+
+    def __str__(self):
+        return self.nombre
+
+    @staticmethod
+    def clave(nombre):
+        """Clave para comparar nombres: "MAT 1", "mat1" y "MAT1" son la misma sala."""
+        return "".join((nombre or "").split()).upper()
+
+    @classmethod
+    def buscar_o_crear(cls, nombre):
+        """Devuelve la sala con ese nombre (sin importar espacios ni mayúsculas)
+        o la crea si no existe."""
+        clave = cls.clave(nombre)
+        for sala in cls.objects.all():
+            if cls.clave(sala.nombre) == clave:
+                return sala
+        return cls.objects.create(nombre=nombre.strip())
+# ===== Salas y espacios del liceo (M4) =====
+
+
 class ClaseHorario(models.Model):
     DIAS = [
         (1, "Lunes"),
@@ -125,7 +172,8 @@ class ClaseHorario(models.Model):
     asignatura = models.CharField(max_length=100)
     # 200 caracteres: en aSc una clase puede tener muchos docentes ("SA / JBA / NXG / ...")
     docente = models.CharField(max_length=200)
-    sala = models.CharField(max_length=50, blank=True)
+    # Una clase puede usar varias salas a la vez (ej. "MAT4, MAT9" en aSc)
+    salas = models.ManyToManyField(Sala, blank=True, related_name="clases")
     tipo = models.CharField(
         max_length=20,
         choices=TIPOS,
@@ -159,6 +207,12 @@ class ClaseHorario(models.Model):
         ]
         verbose_name = "clase de horario"
         verbose_name_plural = "clases de horario"
+
+    @property
+    def sala(self):
+        """Nombres de las salas separados por coma (para mostrar en plantillas).
+        Usa prefetch_related("salas") en las consultas para no repetir consultas."""
+        return ", ".join(sala.nombre for sala in self.salas.all())
 
     # ===== Grupos y segmentos que se pisan (M7) =====
     # Dos clases del mismo curso, día y bloque chocan si se cruzan en el
@@ -264,14 +318,6 @@ class HorarioArchivo(models.Model):
 class ReservaEspacio(models.Model):
     """Solicitud de un docente para usar un espacio del liceo."""
 
-    ESPACIOS = [
-        ("biblioteca", "Biblioteca"),
-        ("laboratorio", "Laboratorio"),
-        ("gimnasio", "Gimnasio"),
-        ("cancha", "Cancha"),
-        ("patio_central", "Patio central"),
-    ]
-
     ESTADOS = [
         ("pendiente", "Pendiente"),
         ("aprobada", "Aprobada"),
@@ -284,7 +330,12 @@ class ReservaEspacio(models.Model):
         on_delete=models.CASCADE,
         related_name="reservas_espacios",
     )
-    espacio = models.CharField(max_length=30, choices=ESPACIOS)
+    espacio = models.ForeignKey(
+        Sala,
+        on_delete=models.PROTECT,
+        related_name="reservas",
+        limit_choices_to={"reservable": True},
+    )
     fecha = models.DateField()
     bloque = models.ForeignKey(
         BloqueHorario,
@@ -327,7 +378,7 @@ class ReservaEspacio(models.Model):
 
     def __str__(self):
         return (
-            f"{self.get_espacio_display()} - "
+            f"{self.espacio} - "
             f"{self.fecha:%d/%m/%Y} - {self.get_estado_display()}"
         )
 
