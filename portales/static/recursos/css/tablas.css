@@ -1,0 +1,129 @@
+/* ===== Simple-DataTables con los colores de la intranet =====
+   Ajusta el buscador, el selector de filas y la paginación a los colores
+   del liceo (azul #0a1628 y amarillo #f5a800). */
+.datatable-wrapper .datatable-top,
+.datatable-wrapper .datatable-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+}
+
+.datatable-wrapper .datatable-input,
+.datatable-wrapper .datatable-selector {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #fff;
+    color: #0a1628;
+    font: inherit;
+}
+
+.datatable-wrapper .datatable-input {
+    min-width: 220px;
+}
+
+.datatable-wrapper .datatable-input:focus,
+.datatable-wrapper .datatable-selector:focus {
+    outline: 2px solid #f5a800;
+    border-color: #f5a800;
+}
+
+.datatable-wrapper .datatable-info {
+    color: #64748b;
+    font-size: 0.85rem;
+}
+
+.datatable-wrapper .datatable-pagination a,
+.datatable-wrapper .datatable-pagination button {
+    border-radius: 8px;
+    color: #0a1628;
+}
+
+.datatable-wrapper .datatable-pagination .datatable-active a,
+.datatable-wrapper .datatable-pagination .datatable-active button,
+.datatable-wrapper .datatable-pagination .datatable-active a:hover,
+.datatable-wrapper .datatable-pagination .datatable-active button:hover {
+    background: #0a1628;
+    color: #fff;
+}
+
+.datatable-wrapper .datatable-sorter::before,
+.datatable-wrapper .datatable-sorter::after {
+    border-bottom-color: currentColor;
+    border-top-color: currentColor;
+}
+
+.datatable-wrapper .datatable-container {
+    border-bottom: none;
+}
+
+/* ===== Filtros por columna ===== */
+/* Fila de listas desplegables sobre la tabla y botón para limpiarlas. */
+.tabla-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.tabla-filtros label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    color: #0a1628;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.tabla-filtros select {
+    min-width: 130px;
+    max-width: 220px;
+    padding: 0.45rem 0.6rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #0a1628;
+    font: inherit;
+    font-weight: 400;
+}
+
+.tabla-filtros select:focus {
+    outline: 2px solid #f5a800;
+    border-color: #f5a800;
+}
+
+.tabla-filtros .tabla-filtros-limpiar {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 999px;
+    background: #0a1628;
+    color: #fff;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.tabla-filtros .tabla-filtros-limpiar:disabled {
+    background: #e2e8f0;
+    color: #64748b;
+    cursor: default;
+}
+/* ===== Filtros por columna ===== */
+
+/* Al imprimir (lista de curso) no se muestran los controles */
+@media print {
+    .tabla-filtros,
+    .datatable-wrapper .datatable-top,
+    .datatable-wrapper .datatable-bottom {
+        display: none;
+    }
+}
+/* ===== Simple-DataTables con los colores de la intranet ===== */

@@ -3,6 +3,7 @@
 {% block title %}Usuarios registrados{% endblock %}
 
 {% block contenido_admin %}
+{% include "portales/parciales/tablas_datos.html" %}
 <section class="admin-listado">
     <h1>Usuarios registrados</h1>
     <p>Consulta las cuentas y sus roles en el sistema.</p>
@@ -13,15 +14,15 @@
 
     {% if perfiles %}
         <div class="tabla-usuarios-scroll">
-            <table class="tabla-usuarios">
+            <table class="tabla-usuarios" data-tabla data-por-pagina="25">
                 <thead>
                     <tr>
                         <th>Nombre completo</th>
                         <th>RUT</th>
-                        <th>Rol</th>
-                        <th>Curso</th>
-                        <th>Estado</th>
-                        <th>Acciones</th>
+                        <th data-filtro>Rol</th>
+                        <th data-filtro>Curso</th>
+                        <th data-filtro>Estado</th>
+                        <th data-sortable="false">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
