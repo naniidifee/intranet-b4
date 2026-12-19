@@ -100,10 +100,9 @@ class ClaseHorarioForm(forms.ModelForm):
         if self.instance.pk:
             salas = salas | Sala.objects.filter(clases=self.instance)
         self.fields["salas"].queryset = salas.distinct().order_by("nombre")
-        self.fields["salas"].widget.attrs["size"] = 8
-        self.fields["salas"].help_text = (
-            "Mantén presionado Ctrl (o Cmd en Mac) para elegir más de una."
-        )
+        # data-desplegable: selector_multiple.js lo muestra como un select normal
+        # y deja las salas elegidas debajo (se pueden agregar varias).
+        self.fields["salas"].widget.attrs["data-desplegable"] = ""
         # ===== Salas desde el modelo Sala (M4) =====
 
         # ===== Curso y docente desde listas =====

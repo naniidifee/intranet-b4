@@ -1691,3 +1691,37 @@
     outline: 2px dashed #f5a800;
 }
 /* ===== Importación de horarios desde PDF de aSc (M9) ===== */
+
+/* ===== Salas elegidas en el formulario de clase ===== */
+/* Debajo del select: un botón por cada sala, con una ✕ para quitarla. */
+.opciones-elegidas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.opciones-elegidas:empty {
+    display: none;
+}
+
+.admin-formulario .opciones-elegidas .opcion-elegida {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0.35rem 0.8rem;
+    border: none;
+    border-radius: 999px;
+    background: #0a1628;
+    color: #fff;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.admin-formulario .opciones-elegidas .opcion-elegida:hover,
+.admin-formulario .opciones-elegidas .opcion-elegida:focus {
+    background: #f5a800;
+    color: #0a1628;
+}
+/* ===== Salas elegidas en el formulario de clase ===== */
