@@ -41,3 +41,16 @@ def validar_rut(valor):
         )
 
     return rut
+
+
+
+def validar_nombre(valor):
+    """Valida un nombre y lo devuelve sin espacios sobrantes."""
+    nombre = " ".join((valor or "").split())
+
+    if len(nombre) < 3 or not re.fullmatch(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .-]+", nombre):
+        raise ValidationError(
+            "Ingresa un nombre válido: solo letras y espacios, mínimo 3 caracteres."
+        )
+
+    return nombre

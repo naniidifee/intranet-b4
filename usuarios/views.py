@@ -12,6 +12,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from correo_avb.services import enviar_correo_avb
 from usuarios.permisos import rol_requerido
+from django.db.models import Q
 
 # Create your views here.
 
@@ -151,48 +152,27 @@ def crear_usuario(request):
 @login_required(login_url="login")
 @rol_requerido("Administrador")
 def listar_usuarios(request):
+    busqueda = request.GET.get("q", "").strip()
+
     perfiles = (
         perfil.objects
-        .select_related("usuario", "rol", "curso")
+        .select_related("usuario", "rol")
         .order_by("nombre_completo")
     )
+
+    if busqueda:
+        rut = busqueda.replace(".", "")
+        perfiles = perfiles.filter(
+            Q(nombre_completo__icontains=busqueda)
+            | Q(rut__icontains=rut)
+            | Q(curso__icontains=busqueda)
+            | Q(usuario__email__icontains=busqueda)
+        )
 
     return render(
         request,
         "usuarios/listar_usuarios.html",
-        {"perfiles": perfiles},
-    )
-
-@login_required(login_url="login")
-@rol_requerido("Administrador")
-def editar_usuario(request, usuario_id):
-    perfil_obj = get_object_or_404(
-        perfil.objects.select_related("usuario", "rol", "curso"),
-        usuario_id=usuario_id,
-    )
-
-    form = EditarPerfilUsuarioForm(
-        request.POST or None,
-        instance=perfil_obj,
-    )
-
-    if request.method == "POST" and form.is_valid():
-        perfil_actualizado = form.save()
-        usuario = perfil_actualizado.usuario
-        usuario.is_staff = (
-            usuario.is_superuser
-            or perfil_actualizado.rol.nombre == "Administrador"
-        )
-        usuario.email = form.cleaned_data["email"]
-        usuario.save(update_fields=["is_staff", "email"])
-
-        messages.success(request, "Los datos del usuario se actualizaron.")
-        return redirect("listar_usuarios")
-
-    return render(
-        request,
-        "usuarios/editar_usuario.html",
-        {"form": form, "perfil": perfil_obj},
+        {"perfiles": perfiles, "busqueda": busqueda},
     )
 
 @login_required(login_url="login")

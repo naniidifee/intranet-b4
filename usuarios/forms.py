@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from portales.docentes import asociar_clases, claves_del_docente, nombres_disponibles
 from portales.forms import CursoField
 from .models import Rol, perfil, SolicitudRecuperacion
-from .validators import MENSAJE_FORMATO_RUT, PATRON_RUT_HTML, validar_rut
+from .validators import MENSAJE_FORMATO_RUT, PATRON_RUT_HTML, validar_nombre, validar_rut
 
 
 ROLES = [
@@ -56,6 +56,15 @@ class CrearUsuarioForm(UserCreationForm):
         if perfil.objects.filter(rut=self.cleaned_data["username"]).exists():
             raise ValidationError("Ya existe un usuario con ese RUT.")
         return super().clean_username()
+
+    def clean_nombre_completo(self):
+        return validar_nombre(self.cleaned_data["nombre_completo"])
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise ValidationError("Ya existe una cuenta con ese correo.")
+        return email
 
     def clean(self):
         datos = super().clean()
@@ -187,13 +196,27 @@ class EditarPerfilUsuarioForm(forms.ModelForm):
             raise ValidationError("Elegiste demasiados nombres.")
         return nombres
 
+        def clean_nombre_completo(self):
+        return validar_nombre(self.cleaned_data["nombre_completo"])
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email", "").strip().lower()
+        repetido = (
+            User.objects.filter(email__iexact=email)
+            .exclude(pk=self.instance.usuario_id)
+            .exists()
+        )
+        if email and repetido:
+            raise ValidationError("Ya existe otra cuenta con ese correo.")
+        return email
+
     def clean(self):
         datos = super().clean()
         rol = datos.get("rol")
         if rol and rol.nombre == "Estudiante" and not datos.get("curso"):
             self.add_error("curso", "Indica el curso del estudiante.")
-        if rol and rol.nombre != "Docente":
-            datos["nombres_horario"] = ""
+        elif rol and rol.nombre != "Estudiante":
+            datos["curso"] = ""
         return datos
 
     @transaction.atomic
