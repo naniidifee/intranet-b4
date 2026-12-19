@@ -909,23 +909,6 @@
 
 
 /* Solicitudes de reserva: tabla y acciones */
-.admin-reservas-mensaje {
-    margin: 1rem 0 0;
-    padding: 0.7rem 1rem;
-    border-radius: 10px;
-    font-size: 0.85rem;
-}
-
-.admin-reservas-mensaje.success {
-    background: #f0fdf4;
-    color: #166534;
-}
-
-.admin-reservas-mensaje.error {
-    background: #fff1f2;
-    color: #9f1239;
-}
-
 .admin-reservas-filtros form {
     margin: 0;
 }
@@ -961,37 +944,75 @@
 }
 
 .admin-reservas-acciones {
-    display: grid;
-    gap: 0.4rem;
-    min-width: 210px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 240px;
 }
 
 .admin-reservas-acciones form {
-    display: flex;
-    gap: 0.4rem;
     margin: 0;
 }
 
-.admin-reservas-acciones input[type="text"] {
-    flex: 1;
-    min-width: 0;
-    padding: 0.35rem 0.6rem;
-    border: 1px solid #cbd5e1;
+.admin-reservas-acciones button,
+.admin-reservas-acciones summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid transparent;
     border-radius: 8px;
     font: inherit;
-    font-size: 0.75rem;
-}
-
-.admin-reservas-acciones button {
-    padding: 0.35rem 0.9rem;
-    border: 0;
-    border-radius: 999px;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 700;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.2;
     cursor: pointer;
+    list-style: none;
+    transition: background 0.2s;
 }
 
+.admin-reservas-acciones summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Abierto: el motivo aparece debajo de los dos botones. El ancho fijo evita
+   que "Rechazar" salte a la línea siguiente. */
+.admin-reservas-acciones > form,
+.admin-reservas-acciones details {
+    width: 112px;
+}
+
+.admin-reservas-acciones > form button,
+.admin-reservas-acciones summary {
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: center;
+}
+
+.admin-reservas-acciones details form {
+    margin-left: calc(-112px - 0.5rem);
+    box-sizing: border-box;
+    display: grid;
+    gap: 0.5rem;
+    width: calc(224px + 0.5rem);
+    margin-top: 0.5rem;
+    padding: 0.7rem;
+    border: 1px solid #fecdd3;
+    border-radius: 10px;
+    background: #fff8f8;
+}
+
+.admin-reservas-acciones input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 0.78rem;
+}
 
 .admin-formulario form > a {
     color: #52647e;
@@ -1083,13 +1104,29 @@
 }
 
 .admin-reservas-acciones .aprobar {
-    background: #16a34a;
+    background: #15803d;
     color: #fff;
 }
 
+.admin-reservas-acciones .aprobar:hover {
+    background: #166534;
+}
+
 .admin-reservas-acciones .rechazar {
+    border-color: #fca5a5;
+    background: #fff;
+    color: #b91c1c;
+}
+
+.admin-reservas-acciones .rechazar:hover,
+.admin-reservas-acciones details[open] .rechazar {
     background: #fee2e2;
-    color: #9f1239;
+}
+
+.admin-reservas-acciones .confirmar-rechazo {
+    justify-content: center;
+    background: #b91c1c;
+    color: #fff;
 }
 
 .reserva-estado {
@@ -1385,3 +1422,55 @@
     gap: 1rem;
     margin: 1rem 0;
 }
+
+/* ===== Desactivar y reactivar cuentas ===== */
+.acciones-usuario .form-estado .desactivar {
+    border: 1px solid #fca5a5;
+    background: #fff;
+    color: #b91c1c;
+}
+
+.acciones-usuario .form-estado .desactivar:hover {
+    background: #fee2e2;
+}
+
+.acciones-usuario .form-estado .reactivar {
+    border: 1px solid #15803d;
+    background: #15803d;
+    color: #fff;
+}
+
+.portal-admin .portal-admin-contenido > dialog.dialogo-estado {
+    width: min(420px, calc(100% - 2rem));
+    margin: auto;
+    padding: 1.5rem;
+    border: 0;
+    border-top: 5px solid #c99a2e;
+    border-radius: 16px;
+    color: #102b5c;
+    box-shadow: 0 20px 50px rgb(10 22 40 / 30%);
+}
+
+.dialogo-estado::backdrop {
+    background: rgb(10 22 40 / 55%);
+}
+
+.dialogo-estado h2 { margin: 0 0 0.5rem; font-size: 1.2rem; }
+.dialogo-estado p { margin: 0 0 1.2rem; color: #52647e; font-size: 0.9rem; line-height: 1.5; }
+.dialogo-estado div { display: flex; justify-content: flex-end; gap: 0.6rem; }
+
+.dialogo-estado button {
+    padding: 0.6rem 1.1rem;
+    border: 0;
+    border-radius: 8px;
+    background: #15803d;
+    color: #fff;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dialogo-estado .cancelar { background: #eef2f7; color: #102b5c; }
+.dialogo-estado .desactivar { background: #b91c1c; }
+/* ===== Desactivar y reactivar cuentas ===== */

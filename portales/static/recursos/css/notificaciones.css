@@ -1,0 +1,62 @@
+/* ===== Notificaciones (toasts de Bootstrap) ===== */
+/* Usa las clases de Bootstrap (toast, fade, show, btn-close) con los colores
+   del liceo. Los errores no se cierran solos. */
+.toast-container {
+    position: fixed;
+    z-index: 2000;
+    top: 1rem;
+    right: 1rem;
+    display: grid;
+    gap: 0.7rem;
+    width: min(360px, calc(100% - 2rem));
+    pointer-events: none;
+}
+
+.toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    border-left: 5px solid #102b5c;
+    border-radius: 12px;
+    background: #fff;
+    color: #102b5c;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    box-shadow: 0 10px 30px rgb(10 22 40 / 20%);
+    pointer-events: auto;
+    transition: opacity 0.25s;
+}
+
+.toast.fade:not(.show),
+.toast.showing {
+    opacity: 0;
+}
+
+.toast.hide {
+    display: none;
+}
+
+.toast > i { margin-top: 0.15rem; font-size: 1.1rem; }
+.toast .toast-body { flex: 1; }
+
+.toast .btn-close {
+    padding: 0 0.2rem;
+    border: 0;
+    background: none;
+    color: #64748b;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.toast.success { border-color: #16a34a; }
+.toast.success > i { color: #16a34a; }
+.toast.warning { border-color: #f5a800; }
+.toast.warning > i { color: #b87900; }
+.toast.error { border-color: #dc2626; }
+.toast.error > i { color: #dc2626; }
+
+@media print {
+    .toast-container { display: none; }
+}
+/* ===== Notificaciones (toasts de Bootstrap) ===== */

@@ -8,12 +8,6 @@
     <h1>Solicitudes de recuperación</h1>
     <p>Revisa los datos antes de aprobar o rechazar cada solicitud.</p>
 
-    {% if messages %}
-        {% for message in messages %}
-            <p class="mensaje-exito">{{ message }}</p>
-        {% endfor %}
-    {% endif %}
-
     {% if solicitudes %}
         <div class="tabla-usuarios-scroll">
             <table class="tabla-usuarios" data-tabla data-por-pagina="25">

@@ -7,12 +7,6 @@
     <h1>Recuperar contraseña</h1>
     <p>Completa estos datos para que el administrador pueda revisar tu solicitud.</p>
 
-    {% if messages %}
-        {% for message in messages %}
-            <p class="mensaje-exito">{{ message }}</p>
-        {% endfor %}
-    {% endif %}
-
     <form method="post">
         {% csrf_token %}
 

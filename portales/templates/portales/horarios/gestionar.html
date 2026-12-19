@@ -3,7 +3,7 @@
 
 {% block extra_css %}
     {{ block.super }}
-    <link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}">
+    <link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=7">
 {% endblock %}
 
 {% block title %}Gestión de horarios{% endblock %}
@@ -100,12 +100,6 @@
                 </form>
             </div>
         </div>
-
-        {% if messages %}
-            {% for message in messages %}
-                <p class="mensaje-exito">{{ message }}</p>
-            {% endfor %}
-        {% endif %}
 
         {% if curso_seleccionado %}
             <section class="horario-archivo-panel" aria-label="Horario en archivo">
@@ -379,20 +373,36 @@
                     <div class="utp-cursos-grid">
                         {% for curso in cursos_tarjetas %}
                             {% if curso.nivel == valor %}
-                                <a class="utp-curso-card"
-                                   href="?vista=horarios&nivel={{ valor }}&curso={{ curso.nombre|urlencode }}&jornada={{ curso.jornada }}#horario-utp">
-                                    <i class="fa-solid fa-users"></i>
-                                    <strong>{{ curso.nombre }}</strong>
-                                    <span>Jornada: {{ curso.jornada_nombre }}</span>
-                                    <span>Bloques programados: {{ curso.bloques }}</span>
-                                    {% if curso.docentes %}
-                                        <small>
-                                            Docentes: {{ curso.docentes|join:", " }}
-                                        </small>
+                                <article class="utp-curso-card">
+                                    <a class="utp-curso-enlace"
+                                       href="?vista=horarios&nivel={{ valor }}&curso={{ curso.nombre|urlencode }}&jornada={{ curso.jornada }}#horario-utp">
+                                        <i class="fa-solid fa-users"></i>
+                                        <strong>{{ curso.nombre }}</strong>
+                                        <span>Jornada: {{ curso.jornada_nombre }}</span>
+                                        <span>Bloques programados: {{ curso.bloques }}</span>
+                                    </a>
+                                    {% if curso.total_docentes %}
+                                        <details class="utp-curso-docentes">
+                                            <summary>
+                                                <i class="fa-solid fa-chalkboard-user"></i>
+                                                {{ curso.total_docentes }} docente{{ curso.total_docentes|pluralize }}
+                                            </summary>
+                                            {% if curso.docentes %}
+                                                <ul class="docentes-nombres">
+                                                    {% for docente in curso.docentes %}<li>{{ docente }}</li>{% endfor %}
+                                                </ul>
+                                            {% endif %}
+                                            {% if curso.iniciales %}
+                                                <p>Con iniciales en el PDF</p>
+                                                <ul class="docentes-iniciales">
+                                                    {% for iniciales in curso.iniciales %}<li>{{ iniciales }}</li>{% endfor %}
+                                                </ul>
+                                            {% endif %}
+                                        </details>
                                     {% else %}
                                         <small>Sin docentes asignados</small>
                                     {% endif %}
-                                </a>
+                                </article>
                             {% endif %}
                         {% endfor %}
                     </div>

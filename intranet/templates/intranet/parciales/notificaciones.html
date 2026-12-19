@@ -1,0 +1,28 @@
+{% load static %}
+{# ===== Notificaciones (toasts de Bootstrap) ===== #}
+{# Muestra los mensajes de Django en una esquina. Solo se carga el JavaScript #}
+{# de Bootstrap: su CSS completo cambiaría el diseño del resto del sitio. #}
+{% if messages %}
+<link rel="stylesheet" href="{% static 'recursos/css/notificaciones.css' %}?v=1">
+<div class="toast-container" aria-live="polite">
+  {% for message in messages %}
+    <div class="toast fade show {{ message.level_tag }}" role="alert" aria-atomic="true"
+         data-bs-delay="6000" {% if message.level_tag == "error" %}data-bs-autohide="false"{% endif %}>
+      <i class="fa-solid {% if message.level_tag == 'success' %}fa-circle-check{% elif message.level_tag == 'error' %}fa-circle-xmark{% elif message.level_tag == 'warning' %}fa-bell{% else %}fa-circle-info{% endif %}"></i>
+      <div class="toast-body">{{ message }}</div>
+      <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Cerrar">✕</button>
+    </div>
+  {% endfor %}
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+<script>
+  if (window.bootstrap) {
+    document.querySelectorAll(".toast").forEach(function (toast) {
+      bootstrap.Toast.getOrCreateInstance(toast).show();
+    });
+  }
+</script>
+{% endif %}
+{# ===== Notificaciones (toasts de Bootstrap) ===== #}
