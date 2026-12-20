@@ -196,7 +196,7 @@ class EditarPerfilUsuarioForm(forms.ModelForm):
             raise ValidationError("Elegiste demasiados nombres.")
         return nombres
 
-        def clean_nombre_completo(self):
+    def clean_nombre_completo(self):
         return validar_nombre(self.cleaned_data["nombre_completo"])
 
     def clean_email(self):
