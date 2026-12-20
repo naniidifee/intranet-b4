@@ -4,8 +4,8 @@
 
 {% block extra_css %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=7">
-<link rel="stylesheet" href="{% static 'recursos/css/estudiante.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=11">
+<link rel="stylesheet" href="{% static 'recursos/css/estudiante.css' %}?v=12">
 {% endblock %}
 {% block encabezado_publico %}{% endblock %}
 
@@ -384,11 +384,7 @@
         <section class="horario-estudiante pagina-estudiante" id="mapa-liceo">
             <h2>Mapa del liceo</h2>
 
-            {% if mapa_liceo_url %}
-                <img src="{{ mapa_liceo_url }}" alt="Mapa del liceo">
-            {% else %}
-                <p class="mensaje-vacio">El mapa del liceo estará disponible próximamente.</p>
-            {% endif %}
+            {% include "portales/parciales/mapa_liceo.html" %}
         </section>
     </div>
 </div>
@@ -397,4 +393,5 @@
 {% block extra_js %}
 {{ block.super }}
 <script src="{% static 'recursos/js/horario_estudiante.js' %}"></script>
+<script src="{% static 'recursos/js/mapa_liceo.js' %}"></script>
 {% endblock %}
