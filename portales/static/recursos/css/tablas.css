@@ -1,6 +1,6 @@
 /* ===== Simple-DataTables con los colores de la intranet =====
    Ajusta el buscador, el selector de filas y la paginación a los colores
-   del liceo (azul #0a1628 y amarillo #f5a800). */
+   del liceo (azul var(--dark) y amarillo var(--gold)). */
 .datatable-wrapper .datatable-top,
 .datatable-wrapper .datatable-bottom {
     display: flex;
@@ -17,7 +17,7 @@
     border: 1px solid #cbd5e1;
     border-radius: 999px;
     background: #fff;
-    color: #0a1628;
+    color: var(--dark);
     font: inherit;
 }
 
@@ -27,8 +27,8 @@
 
 .datatable-wrapper .datatable-input:focus,
 .datatable-wrapper .datatable-selector:focus {
-    outline: 2px solid #f5a800;
-    border-color: #f5a800;
+    outline: 2px solid var(--gold);
+    border-color: var(--gold);
 }
 
 .datatable-wrapper .datatable-info {
@@ -39,14 +39,14 @@
 .datatable-wrapper .datatable-pagination a,
 .datatable-wrapper .datatable-pagination button {
     border-radius: 8px;
-    color: #0a1628;
+    color: var(--dark);
 }
 
 .datatable-wrapper .datatable-pagination .datatable-active a,
 .datatable-wrapper .datatable-pagination .datatable-active button,
 .datatable-wrapper .datatable-pagination .datatable-active a:hover,
 .datatable-wrapper .datatable-pagination .datatable-active button:hover {
-    background: #0a1628;
+    background: var(--dark);
     color: #fff;
 }
 
@@ -78,7 +78,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    color: #0a1628;
+    color: var(--dark);
     font-size: 0.8rem;
     font-weight: 700;
 }
@@ -90,21 +90,21 @@
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     background: #fff;
-    color: #0a1628;
+    color: var(--dark);
     font: inherit;
     font-weight: 400;
 }
 
 .tabla-filtros select:focus {
-    outline: 2px solid #f5a800;
-    border-color: #f5a800;
+    outline: 2px solid var(--gold);
+    border-color: var(--gold);
 }
 
 .tabla-filtros .tabla-filtros-limpiar {
     padding: 0.5rem 1rem;
     border: none;
     border-radius: 999px;
-    background: #0a1628;
+    background: var(--dark);
     color: #fff;
     font: inherit;
     font-size: 0.85rem;

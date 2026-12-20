@@ -51,7 +51,7 @@
 
 .toast.success { border-color: #16a34a; }
 .toast.success > i { color: #16a34a; }
-.toast.warning { border-color: #f5a800; }
+.toast.warning { border-color: var(--gold); }
 .toast.warning > i { color: #b87900; }
 .toast.error { border-color: #dc2626; }
 .toast.error > i { color: #dc2626; }
