@@ -18,6 +18,7 @@ from .models import Noticia, Taller
 from portales.notificaciones import avisar_al_entrar
 from usuarios.permisos import rol_requerido
 from django.utils import timezone
+from django.core.paginator import Paginator
 
 # -------------------------------------------------------------------
 # Vistas Públicas e Intranet Base
@@ -117,22 +118,25 @@ def intranet_dashboard(request):
 
 
 def portal_noticias(request):
-    # Obtener todas las noticias ordenadas de más reciente a más antigua
     noticias = Noticia.objects.filter(
         publicada=True,
         archivada=False,
         fecha__lte=timezone.localdate()
-    ).order_by('-fecha')
-    
-    # Filtro opcional por categoría si viene en la URL (?categoria=Académico)
+    ).order_by('-fecha', '-id')
+
     categoria_query = request.GET.get('categoria')
     if categoria_query and categoria_query != 'todas':
         noticias = noticias.filter(categoria=categoria_query)
-        
+
+    paginator = Paginator(noticias, 6)
+    page_obj = paginator.get_page(request.GET.get('page'))
+
     context = {
-        'noticias': noticias,
+        'noticias': page_obj,
+        'page_obj': page_obj,
         'categoria_activa': categoria_query or 'todas'
     }
+
     return render(request, 'intranet/noticias.html', context)
 
 def detalle_noticia(request, slug):
@@ -195,10 +199,14 @@ def gestion_noticias(request):
 
     noticias_activas = todas_las_noticias.filter(archivada=False)
 
+    paginator = Paginator(noticias.order_by("-fecha", "-id"), 6)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
     hoy = date.today()
 
     contexto = {
-        "noticias": noticias,
+        "noticias": page_obj,
+        "page_obj": page_obj,
         "estado_seleccionado": estado,
         "publicadas_count": noticias_activas.filter(publicada=True).count(),
         "borradores_count": noticias_activas.filter(publicada=False).count(),
