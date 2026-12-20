@@ -13,7 +13,9 @@
     onerror="this.onerror=null;this.href='https://use.fontawesome.com/releases/v6.4.0/css/all.css'"/>
   
   <!-- CSS estático de Django -->
-  <link rel="stylesheet" href="{% static 'recursos/css/styles.css' %}"/>
+  {# base.css va primero: define los colores y estilos que usan los demás #}
+  <link rel="stylesheet" href="{% static 'recursos/css/base.css' %}?v=11"/>
+  <link rel="stylesheet" href="{% static 'recursos/css/styles.css' %}?v=11"/>
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -22,7 +24,7 @@
   <div class="topbar">
     <div>
       <i class="fa-solid fa-location-dot"></i> Av. Loa 2200, Arica, Chile
-      <span style="margin: 0 0.5rem;">|</span>
+      <span class="topbar-separador">|</span>
       <i class="fa-solid fa-phone"></i> +56 58 222 3344
     </div>
     <div>

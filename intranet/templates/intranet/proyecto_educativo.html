@@ -5,7 +5,7 @@
 
 {% block extra_css %}
   <!-- Vinculación del CSS externo -->
-  <link rel="stylesheet" href="{% static 'recursos/css/proyecto_educativo.css' %}">
+  <link rel="stylesheet" href="{% static 'recursos/css/proyecto_educativo.css' %}?v=11">
 {% endblock %}
 
 {% block content %}
@@ -26,7 +26,8 @@
             <p>Documento fundamental que orienta los procesos de enseñanza y define la identidad de nuestro liceo técnico profesional.</p>
           </div>
         </div>
-        <a href="#" class="btn-doc"><i class="fa-solid fa-download"></i> Descargar PDF</a>
+        {# Falta el archivo: cuando lo tengan, guárdenlo en static/recursos/pdf/ #}
+        <span class="btn-doc proximamente"><i class="fa-solid fa-clock"></i> Próximamente</span>
       </div>
 
     <!-- Item 2: Reglamento Interno -->
@@ -81,7 +82,8 @@
             <p>Lineamientos para promover un clima armónico, respetuoso y seguro para toda la comunidad educativa del establecimiento.</p>
           </div>
         </div>
-        <a href="#" class="btn-doc"><i class="fa-solid fa-download"></i> Descargar PDF</a>
+        {# Falta el archivo: cuando lo tengan, guárdenlo en static/recursos/pdf/ #}
+        <span class="btn-doc proximamente"><i class="fa-solid fa-clock"></i> Próximamente</span>
       </div>
 
       <!-- Item: Reglamento de Evaluación PDF -->
@@ -89,8 +91,8 @@
         <div class="doc-info-group">
           <div class="doc-icon"><i class="fa-solid fa-clipboard-check"></i></div>
           <div>
-            <h3>Reglamento de Evaluación y Promoción Escolar (2025-2026)[cite: 128]</h3>
-            <p>Documento oficial que detalla los procesos de calificación, escalas de notas, tipos de evaluación (proceso, progreso y logro), y normativas de promoción[cite: 129, 134].</p>
+            <h3>Reglamento de Evaluación y Promoción Escolar (2025-2026)</h3>
+            <p>Documento oficial que detalla los procesos de calificación, escalas de notas, tipos de evaluación (proceso, progreso y logro), y normativas de promoción.</p>
           </div>
         </div>
         <div class="doc-actions">

@@ -3,7 +3,7 @@
 {# Muestra los mensajes de Django en una esquina. Solo se carga el JavaScript #}
 {# de Bootstrap: su CSS completo cambiaría el diseño del resto del sitio. #}
 {% if messages %}
-<link rel="stylesheet" href="{% static 'recursos/css/notificaciones.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'recursos/css/notificaciones.css' %}?v=11">
 <div class="toast-container" aria-live="polite">
   {% for message in messages %}
     <div class="toast fade show {{ message.level_tag }}" role="alert" aria-atomic="true"
