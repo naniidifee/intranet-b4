@@ -43,6 +43,7 @@ urlpatterns = [
     path('administrador/noticias/<int:noticia_id>/editar/', views.editar_noticia, name='editar_noticia'),
     path('administrador/noticias/<int:noticia_id>/estado/', views.cambiar_estado_noticia, name='cambiar_estado_noticia'),
     path('administrador/noticias/<int:noticia_id>/eliminar/', views.eliminar_noticia, name='eliminar_noticia'),
+    path('administrador/noticias/<int:noticia_id>/restaurar/', views.restaurar_noticia, name='restaurar_noticia'),
     # ===== Administración de noticias =====
 
 ]

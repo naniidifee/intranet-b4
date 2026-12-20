@@ -17,7 +17,7 @@ from .forms import NoticiaForm
 from .models import Noticia, Taller
 from portales.notificaciones import avisar_al_entrar
 from usuarios.permisos import rol_requerido
-
+from django.utils import timezone
 
 # -------------------------------------------------------------------
 # Vistas Públicas e Intranet Base
@@ -25,7 +25,11 @@ from usuarios.permisos import rol_requerido
 
 def home(request):
 
-    ultimas_noticias = Noticia.objects.filter(publicada=True)[:3]
+    ultimas_noticias = Noticia.objects.filter(
+        publicada=True,
+        archivada=False,
+        fecha__lte=timezone.localdate()
+    ).order_by('-fecha')[:3]
     
     context = {
         'ultimas_noticias': ultimas_noticias,
@@ -114,7 +118,11 @@ def intranet_dashboard(request):
 
 def portal_noticias(request):
     # Obtener todas las noticias ordenadas de más reciente a más antigua
-    noticias = Noticia.objects.filter(publicada=True)
+    noticias = Noticia.objects.filter(
+        publicada=True,
+        archivada=False,
+        fecha__lte=timezone.localdate()
+    ).order_by('-fecha')
     
     # Filtro opcional por categoría si viene en la URL (?categoria=Académico)
     categoria_query = request.GET.get('categoria')
@@ -132,6 +140,8 @@ def detalle_noticia(request, slug):
         Noticia,
         slug=slug,
         publicada=True,
+        archivada=False,
+        fecha__lte=timezone.localdate(),
     )
     context = {
         'noticia': noticia
@@ -153,7 +163,7 @@ def valores_view(request):
 
 def talleres_view(request):
     talleres = Taller.objects.filter(activo=True).prefetch_related("niveles")
-    return render(request, "intranet/talleres.html", {"taller": talleres})
+    return render(request, "intranet/talleres.html", {"talleres": talleres})
 
 
 # -------------------------------------------------------------------
@@ -164,30 +174,37 @@ def talleres_view(request):
 
 # ===== Listado de noticias (administrador) =====
 # Filtra por estado (?estado=publicadas|borradores|todas) y muestra conteos.
+# ===== Listado de noticias (administrador) =====
 @login_required(login_url="login")
 @rol_requerido("Administrador")
 def gestion_noticias(request):
     todas_las_noticias = Noticia.objects.all()
     estado = request.GET.get("estado", "todas")
 
-    noticias = todas_las_noticias
-
-    if estado == "publicadas":
-        noticias = noticias.filter(publicada=True)
-    elif estado == "borradores":
-        noticias = noticias.filter(publicada=False)
+    if estado == "archivadas":
+        noticias = todas_las_noticias.filter(archivada=True)
     else:
-        estado = "todas"
+        noticias = todas_las_noticias.filter(archivada=False)
+
+        if estado == "publicadas":
+            noticias = noticias.filter(publicada=True)
+        elif estado == "borradores":
+            noticias = noticias.filter(publicada=False)
+        else:
+            estado = "todas"
+
+    noticias_activas = todas_las_noticias.filter(archivada=False)
 
     hoy = date.today()
 
     contexto = {
         "noticias": noticias,
         "estado_seleccionado": estado,
-        "publicadas_count": todas_las_noticias.filter(publicada=True).count(),
-        "borradores_count": todas_las_noticias.filter(publicada=False).count(),
-        "total_count": todas_las_noticias.count(),
-        "mes_count": todas_las_noticias.filter(
+        "publicadas_count": noticias_activas.filter(publicada=True).count(),
+        "borradores_count": noticias_activas.filter(publicada=False).count(),
+        "total_count": noticias_activas.count(),
+        "archivadas_count": todas_las_noticias.filter(archivada=True).count(),
+        "mes_count": noticias_activas.filter(
             fecha__month=hoy.month,
             fecha__year=hoy.year,
         ).count(),
@@ -198,6 +215,25 @@ def gestion_noticias(request):
         "portales/administracion/gestionar_noticias.html",
         contexto,
     )
+
+
+# ===== Archivar noticia =====
+@login_required(login_url="login")
+@require_POST
+@rol_requerido("Administrador")
+def eliminar_noticia(request, noticia_id):
+    noticia = get_object_or_404(
+        Noticia,
+        pk=noticia_id,
+        archivada=False,
+    )
+
+    noticia.archivada = True
+    noticia.save(update_fields=["archivada"])
+
+    messages.success(request, "La noticia fue archivada correctamente.")
+    return redirect("gestion_noticias")
+
 # ===== Listado de noticias (administrador) =====
 
 
@@ -275,14 +311,17 @@ def editar_noticia(request, noticia_id):
 # ===== Crear y editar noticia =====
 
 
-# ===== Publicar/ocultar y eliminar noticia =====
-# Solo por POST. Eliminar es definitivo (la tarea A4 de Alison lo
-# cambiará por "archivar").
+# ===== Publicar/ocultar noticia =====
 @login_required(login_url="login")
 @require_POST
 @rol_requerido("Administrador")
 def cambiar_estado_noticia(request, noticia_id):
-    noticia = get_object_or_404(Noticia, pk=noticia_id)
+    noticia = get_object_or_404(
+        Noticia,
+        pk=noticia_id,
+        archivada=False,
+    )
+
     noticia.publicada = not noticia.publicada
     noticia.save(update_fields=["publicada"])
 
@@ -290,13 +329,20 @@ def cambiar_estado_noticia(request, noticia_id):
     return redirect("gestion_noticias")
 
 
+# ===== Restaurar noticia archivada =====
 @login_required(login_url="login")
 @require_POST
 @rol_requerido("Administrador")
-def eliminar_noticia(request, noticia_id):
-    noticia = get_object_or_404(Noticia, pk=noticia_id)
-    noticia.delete()
+def restaurar_noticia(request, noticia_id):
+    noticia = get_object_or_404(
+        Noticia,
+        pk=noticia_id,
+        archivada=True,
+    )
 
-    messages.success(request, "La noticia fue eliminada.")
+    noticia.archivada = False
+    noticia.save(update_fields=["archivada"])
+
+    messages.success(request, "La noticia fue restaurada correctamente.")
     return redirect("gestion_noticias")
-# ===== Publicar/ocultar y eliminar noticia =====
+
