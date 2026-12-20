@@ -1,0 +1,15 @@
+{% extends "intranet/base.html" %}
+{# ===== Página 404 ===== #}
+{# Django la muestra sola cuando una dirección no existe (con DEBUG=False). #}
+
+{% block title %}Página no encontrada{% endblock %}
+
+{% block content %}
+<section class="pagina-error">
+    <strong>404</strong>
+    <h1>No encontramos esta página</h1>
+    <p>Puede que la dirección esté mal escrita o que el contenido ya no exista.</p>
+    <a href="{% url 'home' %}">Volver al inicio</a>
+</section>
+{% endblock %}
+{# ===== Página 404 ===== #}

@@ -1,0 +1,23 @@
+{# ===== Página 500 ===== #}
+{# Aparece cuando el sistema falla (con DEBUG=False). No usa base.html a #}
+{# propósito: si la falla está en la base, esta página igual se puede ver. #}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error del sistema</title>
+    <style>
+        body { margin: 0; padding: 5rem 1rem; background: #f3f6fa; color: #102b4e; font-family: sans-serif; text-align: center; }
+        strong { color: #f5a800; font-size: 4rem; }
+        a { color: #1a3a8f; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <strong>500</strong>
+    <h1>Algo salió mal</h1>
+    <p>El sistema tuvo un problema. Inténtalo de nuevo en unos minutos.</p>
+    <a href="/">Volver al inicio</a>
+</body>
+</html>
+{# ===== Página 500 ===== #}
