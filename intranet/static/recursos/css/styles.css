@@ -3,42 +3,8 @@
    Desarrollado en la rama: mgomez (Marjorie Gómez)
    ========================================================================== */
 
-*,*::before,*::after {
-    box-sizing:border-box;
-    margin:0;
-    padding:0
-}
-:root {
-    --navy:#0f2557;
-    --navy2:#1a3a8f;
-    --dark:#0a1628;
-    --gold:#f5a800;
-    --gold2:#ffc107;
-    --gray:#f3f4f6;
-    --text:#374151;
-    --white:#ffffff;
-    --radius:12px;
-    --shadow:0 4px 24px rgba(10,22,40,.15);
-}
-html {
-    scroll-behavior:smooth
-}
-body {
-    font-family:'Poppins',sans-serif;
-    color:var(--text);
-    background:var(--white);
-    overflow-x:hidden
-}
-::-webkit-scrollbar {
-    width:6px
-}
-::-webkit-scrollbar-track {
-    background:var(--gray)
-}
-::-webkit-scrollbar-thumb {
-    background:var(--navy2);
-    border-radius:4px
-}
+/* Las variables de color y los estilos generales están en base.css */
+
 /* ── TOPBAR ── */
 .topbar {
     background:var(--dark);
@@ -212,7 +178,7 @@ nav {
     display:flex;
     align-items:center;
     overflow:hidden;
-    background:linear-gradient(135deg,var(--dark) 0%,var(--navy) 55%,#1a3a8f 100%);
+    background:linear-gradient(135deg,var(--dark) 0%,var(--navy) 55%,var(--navy2) 100%);
 }
 
 .hero::before {
@@ -2635,7 +2601,7 @@ footer {
 }
 
 .admin-listado h1 {
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 .tabla-usuarios-scroll {
@@ -2656,7 +2622,7 @@ footer {
 }
 
 .tabla-usuarios th {
-    background: #102b4e;
+    background: var(--navy-texto);
     color: #ffffff;
 }
 
@@ -2669,7 +2635,7 @@ footer {
     padding: 0.7rem 1rem;
     border-radius: 0.5rem;
     background: #c99a2e;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-weight: 600;
     text-decoration: none;
 }
@@ -2697,7 +2663,7 @@ footer {
 .form-estado button:hover,
 .form-estado button:focus {
     background: #c99a2e;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 /* Formulario de registro de usuarios */
@@ -2714,7 +2680,7 @@ footer {
 
 .admin-formulario--registro h1 {
     margin-bottom: 0.4rem;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: clamp(1.6rem, 4vw, 2rem);
 }
 
@@ -2734,7 +2700,7 @@ footer {
 }
 
 .admin-formulario--registro .campo-formulario label {
-    color: #102b4e;
+    color: var(--navy-texto);
     font-weight: 600;
 }
 
@@ -2752,7 +2718,7 @@ footer {
 
 .admin-formulario--registro .campo-formulario input:focus,
 .admin-formulario--registro .campo-formulario select:focus {
-    border-color: #1a3a8f;
+    border-color: var(--navy2);
     outline: 3px solid rgb(26 58 143 / 14%);
 }
 
@@ -2767,7 +2733,7 @@ footer {
     padding: 0.75rem 1rem;
     border: 0;
     border-radius: 0.55rem;
-    background: #102b4e;
+    background: var(--navy-texto);
     color: #fff;
     font: inherit;
     font-weight: 700;
@@ -2775,7 +2741,7 @@ footer {
 }
 
 .admin-formulario--registro button[type="submit"]:hover {
-    background: #1a3a8f;
+    background: var(--navy2);
 }
 
 .admin-formulario--registro .error-formulario,
@@ -2812,7 +2778,7 @@ footer {
 
 .formulario-recuperacion h1 {
     margin-bottom: 0.5rem;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: clamp(1.6rem, 4vw, 2rem);
 }
 
@@ -2833,7 +2799,7 @@ footer {
 }
 
 .formulario-recuperacion .campo-formulario label {
-    color: #102b4e;
+    color: var(--navy-texto);
     font-weight: 600;
 }
 
@@ -2851,7 +2817,7 @@ footer {
 
 .formulario-recuperacion .campo-formulario input:focus,
 .formulario-recuperacion .campo-formulario select:focus {
-    border-color: #1a3a8f;
+    border-color: var(--navy2);
     outline: 3px solid rgb(26 58 143 / 14%);
 }
 
@@ -2873,7 +2839,7 @@ footer {
     padding: 0.75rem 1rem;
     border: 0;
     border-radius: 0.55rem;
-    background: #102b4e;
+    background: var(--navy-texto);
     color: #ffffff;
     font: inherit;
     font-weight: 700;
@@ -2881,13 +2847,13 @@ footer {
 }
 
 .formulario-recuperacion button[type="submit"]:hover {
-    background: #1a3a8f;
+    background: var(--navy2);
 }
 
 .formulario-recuperacion > a {
     display: inline-block;
     margin-top: 0.5rem;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-weight: 600;
 }
 
@@ -2921,7 +2887,7 @@ footer {
 .horario-semanal td.horario-pausa {
     padding: 0.7rem 1rem;
     background: #f1f5f9;
-    color: #102b4e;
+    color: var(--navy-texto);
     text-align: left;
     font-style: italic;
     font-weight: 600;
@@ -2932,14 +2898,14 @@ footer {
     padding: 0.2rem 0.45rem;
     border-radius: 999px;
     background: rgb(255 255 255 / 70%);
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: 0.72rem;
 }
 
 /* Secciones del panel de gestión de horarios */
 .gestion-horarios > h1 {
     margin-bottom: 0.4rem;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 .gestion-horarios > h2 {
@@ -2948,7 +2914,7 @@ footer {
     border-left: 5px solid #c99a2e;
     border-radius: 0.45rem;
     background: #eef3f9;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: 1.15rem;
 }
 
@@ -2961,14 +2927,14 @@ footer {
     display: inline-block;
     padding: 0.65rem 1rem;
     border-radius: 0.55rem;
-    background: #102b4e;
+    background: var(--navy-texto);
     color: #ffffff;
     font-weight: 600;
     text-decoration: none;
 }
 
 .gestion-horarios > p > a:hover {
-    background: #1a3a8f;
+    background: var(--navy2);
 }
 
 .gestion-horarios .horario-niveles a {
@@ -2979,7 +2945,7 @@ footer {
 }
 
 .gestion-horarios .horario-niveles a.activo {
-    background: #102b4e;
+    background: var(--navy-texto);
     color: #ffffff;
 }
 
@@ -3037,7 +3003,7 @@ footer {
 }
 
 .contacto-header .section-label {
-  color: #f5a800; /* Color dorado característico */
+  color: var(--gold); /* Color dorado característico */
   font-weight: 700;
   text-transform: uppercase;
   font-size: 0.85rem;
@@ -3093,7 +3059,7 @@ footer {
   width: 50px;
   height: 50px;
   background-color: #0f172a; /* Azul marino */
-  color: #f5a800; /* Icono dorado */
+  color: var(--gold); /* Icono dorado */
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -3136,4 +3102,8 @@ footer {
 
 html {
   scroll-behavior: smooth;
+}
+
+.topbar-separador {
+    margin: 0 0.5rem;
 }

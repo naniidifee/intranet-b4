@@ -7,7 +7,7 @@
   background:
     radial-gradient(circle at 88% 15%, rgba(245, 168, 0, 0.12) 0%, transparent 38%),
     radial-gradient(circle at 15% 85%, rgba(37, 99, 235, 0.18) 0%, transparent 45%),
-    linear-gradient(160deg, #06142b 0%, #0b2247 55%, #071936 100%);
+    linear-gradient(160deg, #06142b 0%, #0b2247 55%, var(--navy-profundo) 100%);
   color: #ffffff;
   padding: 4.5rem 1.5rem 6rem;
 }
@@ -25,7 +25,7 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: #f5a800;
+  color: var(--gold);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 1.8px;
@@ -38,7 +38,7 @@
   width: 22px;
   height: 2px;
   border-radius: 999px;
-  background-color: #f5a800;
+  background-color: var(--gold);
   display: inline-block;
 }
 
@@ -87,7 +87,7 @@
   right: 0;
   bottom: 0;
   height: 3px;
-  background: linear-gradient(90deg, #f5a800, #fbbf24);
+  background: linear-gradient(90deg, var(--gold), #fbbf24);
   opacity: 0;
   transition: opacity 0.25s ease;
 }

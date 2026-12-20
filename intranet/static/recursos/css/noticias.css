@@ -21,7 +21,7 @@
 .news-accent-bar {
   width: 4px;
   height: 26px;
-  background-color: #f5a800;
+  background-color: var(--gold);
   border-radius: 2px;
   display: inline-block;
 }
@@ -29,7 +29,7 @@
 .liceo-news-header h2 {
   font-size: 1.75rem;
   font-weight: 800;
-  color: #071936;
+  color: var(--navy-profundo);
   margin: 0;
 }
 
@@ -96,7 +96,7 @@
 .liceo-news-featured .liceo-news-title {
   font-size: 1.3rem;
   font-weight: 800;
-  color: #071936;
+  color: var(--navy-profundo);
   line-height: 1.3;
   margin: 0 0 12px 0;
 }
@@ -106,7 +106,7 @@
   line-height: 1.6;
   color: #334155;
   padding-left: 14px;
-  border-left: 3px solid #071936;
+  border-left: 3px solid var(--navy-profundo);
   margin: 0 0 16px 0;
 }
 
@@ -147,7 +147,7 @@
 .liceo-news-compact .liceo-news-title {
   font-size: 0.96rem;
   font-weight: 700;
-  color: #071936;
+  color: var(--navy-profundo);
   line-height: 1.35;
   margin: 0 0 6px 0;
 }
@@ -170,8 +170,8 @@
 }
 
 .liceo-news-cat {
-  background-color: #071936;
-  color: #f5a800;
+  background-color: var(--navy-profundo);
+  color: var(--gold);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
@@ -184,8 +184,8 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  background-color: #071936;
-  color: #f5a800;
+  background-color: var(--navy-profundo);
+  color: var(--gold);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 4px 10px;
@@ -198,7 +198,7 @@
   gap: 6px;
   font-size: 0.84rem;
   font-weight: 700;
-  color: #071936;
+  color: var(--navy-profundo);
   text-decoration: none;
   margin-top: auto;
   transition: color 0.2s ease, gap 0.2s ease;
@@ -223,7 +223,7 @@
 }
 
 .avb-archive-banner {
-  background: linear-gradient(135deg, #071936 0%, #0f2952 100%);
+  background: linear-gradient(135deg, var(--navy-profundo) 0%, #0f2952 100%);
   color: #ffffff;
   border-radius: 14px;
   padding: 24px 28px;
@@ -250,8 +250,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background-color: #f5a800;
-  color: #071936;
+  background-color: var(--gold);
+  color: var(--navy-profundo);
   font-weight: 700;
   font-size: 0.9rem;
   padding: 11px 18px;
@@ -294,14 +294,14 @@
   content: "";
   width: 18px;
   height: 2px;
-  background-color: #f5a800;
+  background-color: var(--gold);
   display: inline-block;
 }
 
 .avb-portal-title {
   font-size: clamp(1.9rem, 3.5vw, 2.5rem);
   font-weight: 800;
-  color: #071936;
+  color: var(--navy-profundo);
   margin: 0 0 0.5rem 0;
 }
 
@@ -338,21 +338,21 @@
   font-size: 0.84rem;
   font-weight: 600;
   text-decoration: none;
-  color: #071936;
+  color: var(--navy-profundo);
   background-color: #ffffff;
   border: 1px solid #cbd5e1;
   transition: all 0.2s ease;
 }
 
 .avb-filter-btn:hover {
-  border-color: #071936;
+  border-color: var(--navy-profundo);
   background-color: #f1f5f9;
 }
 
 .avb-filter-btn.active {
-  background-color: #071936;
-  color: #f5a800;
-  border-color: #071936;
+  background-color: var(--navy-profundo);
+  color: var(--gold);
+  border-color: var(--navy-profundo);
 }
 
 .avb-search-wrapper {
@@ -384,7 +384,7 @@
 }
 
 .avb-search-wrapper input:focus {
-  border-color: #f5a800;
+  border-color: var(--gold);
   box-shadow: 0 0 0 3px rgba(245, 168, 0, 0.18);
 }
 
@@ -400,7 +400,7 @@
   gap: 22px;
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
-  border-left: 4px solid #071936;
+  border-left: 4px solid var(--navy-profundo);
   border-radius: 12px;
   padding: 16px;
   text-decoration: none;
@@ -412,7 +412,7 @@
 .avb-news-row-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(7, 25, 54, 0.09);
-  border-left-color: #f5a800;
+  border-left-color: var(--gold);
 }
 
 .avb-news-row-img {
@@ -457,7 +457,7 @@
 .avb-news-row-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #071936;
+  color: var(--navy-profundo);
   margin: 0 0 8px 0;
   line-height: 1.3;
 }
@@ -498,14 +498,14 @@
 
 .avb-empty-state i {
   font-size: 2rem;
-  color: #071936;
+  color: var(--navy-profundo);
   margin-bottom: 0.75rem;
   display: block;
 }
 
 .avb-empty-state h3 {
   margin: 0 0 0.35rem 0;
-  color: #071936;
+  color: var(--navy-profundo);
   font-size: 1.1rem;
 }
 
@@ -523,7 +523,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  background-color: #071936;
+  background-color: var(--navy-profundo);
   color: #ffffff;
   border-radius: 8px;
   font-size: 0.88rem;
@@ -534,7 +534,7 @@
 
 .avb-btn-back:hover {
   background-color: #0f2952;
-  color: #f5a800;
+  color: var(--gold);
 }
 
 @media (max-width: 960px) {
@@ -605,8 +605,8 @@
 }
 
 .avb-pagination a:hover {
-    background-color: #f5a800;
-    border-color: #f5a800;
+    background-color: var(--gold);
+    border-color: var(--gold);
     color: #1e3a5f;
     transform: translateY(-2px);
 }
@@ -634,3 +634,89 @@
         order: -1;
     }
 }
+
+/* ===== Detalle de una noticia =====
+   Antes eran atributos style="" dentro del HTML. */
+.detalle-fondo {
+    background-color: #f8fafc;
+    padding: 4rem 1.5rem 6rem;
+}
+
+.detalle-tarjeta {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 3rem;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05);
+    border: 1px solid #e2e8f0;
+}
+
+.detalle-volver {
+    margin-bottom: 1.5rem;
+}
+
+.detalle-volver-enlace {
+    color: #64748b;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.detalle-datos {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.detalle-categoria {
+    font-weight: 600;
+    font-size: 0.85rem;
+}
+
+.detalle-dato {
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+.detalle-titulo {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 1.5rem;
+    line-height: 1.2;
+}
+
+.detalle-linea {
+    border-color: #e2e8f0;
+    margin-bottom: 2rem;
+}
+
+.detalle-contenido {
+    font-size: 1.05rem;
+    color: #334155;
+    line-height: 1.8;
+}
+
+.detalle-resumen {
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: #1e293b;
+    margin-bottom: 1.5rem;
+}
+
+.detalle-pie {
+    margin-top: 3rem;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 2rem;
+    text-align: center;
+}
+
+.detalle-boton {
+    background-color: #0b192c;
+    font-weight: 600;
+    border-radius: 8px;
+}
+/* ===== Detalle de una noticia ===== */
