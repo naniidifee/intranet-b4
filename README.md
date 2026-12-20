@@ -15,7 +15,7 @@
 
 | Integrante | Rol / Contribución |
 | :--- | :--- |
-| **Marjorie Gómez** | esarrollo web institucional e intranet trazabilidad de HUs |
+| **Marjorie Gómez** | desarrollo web institucional e intranet trazabilidad de HUs |
 | **Alison Limachi** | Panel de administración, módulos de gestión , plantillas administrativas |
 | **Lucas Muñoz** | Panel de usuarios |
 
@@ -91,3 +91,109 @@ Este documento detalla la correspondencia técnica y funcional entre los compone
 | **SCRUM-33** | **HU29: Generación de planilla diaria de control de salidas** | `control_salidas` (`admin_control_salidas.html`) | Registro diario e impresión de salidas de estudiantes, docentes o funcionarios. | 🔄 In Progress |
 
 ---
+
+## Convención de Commits
+
+Para mantener un historial de cambios organizado y facilitar el seguimiento del desarrollo del proyecto, se establece una convención para los mensajes de commits utilizando el formato:
+
+`tipo: descripción breve del cambio`
+
+### Tipos de commits utilizados
+
+| Tipo | Descripción |
+| :--- | :--- |
+| `feat` | Incorporación de nuevas funcionalidades. |
+| `fix` | Corrección de errores o problemas. |
+| `style` | Cambios visuales o de formato que no afectan la lógica. |
+| `refactor` | Mejoras en la estructura del código sin cambiar su comportamiento. |
+| `docs` | Cambios en la documentación del proyecto. |
+| `test` | Incorporación o modificación de pruebas. |
+
+### Ejemplos
+
+```bash
+git commit -m "feat: agrega paginacion a noticias"
+git commit -m "fix: corrige visualizacion de talleres"
+git commit -m "style: centraliza estilos CSS"
+git commit -m "docs: actualiza archivo README"
+```
+
+Esta convención permite identificar rápidamente el propósito de cada cambio, mantener un historial claro y facilitar el trabajo colaborativo del equipo de desarrollo.
+
+## ⚙️ Instalación y configuración
+
+### Requisitos previos
+
+- Python 3.12 o superior.
+- Pipenv.
+- Git.
+- Visual Studio Code (recomendado).
+
+### Pasos de instalación
+
+1. Clonar el repositorio:
+
+   ```bash
+   git clone URL_DEL_REPOSITORIO
+   cd intranet-b4
+   ```
+
+2. Instalar Pipenv (si todavía no está instalado):
+
+   ```bash
+   pip install pipenv
+   ```
+
+3. Instalar las dependencias del proyecto:
+
+   ```bash
+   pipenv install
+   ```
+
+4. Activar el entorno virtual:
+
+   ```bash
+   pipenv shell
+   ```
+
+5. Configurar las variables de entorno según el archivo `.env.example`.
+
+6. Aplicar las migraciones:
+
+   ```bash
+   python manage.py migrate
+   ```
+
+7. Iniciar el servidor:
+
+   ```bash
+   python manage.py runserver
+   ```
+
+8. Abrir en el navegador:
+
+   `http://127.0.0.1:8000/`
+
+### Configuración de variables de entorno
+
+1. Copiar el archivo `.env.example` y crear una copia llamada `.env` en la carpeta principal del proyecto.
+2. Generar una clave secreta de Django con:
+
+   ```bash
+   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+   ```
+
+3. Completar las variables del archivo `.env`:
+
+   ```env
+   SECRET_KEY=tu_clave_generada
+   DEBUG=True
+   ALLOWED_HOSTS=localhost,127.0.0.1
+
+   GMAIL_USUARIO=
+   GMAIL_CONTRASENA_APLICACION=
+   ```
+
+4. Para utilizar el envío de correos mediante Gmail, completar las credenciales correspondientes. Si se dejan vacías, los correos se muestran en la consola durante el desarrollo.
+
+**Importante:** El archivo `.env` contiene información privada y no debe subirse al repositorio. Para configurar el proyecto, se debe utilizar `.env.example` como plantilla.

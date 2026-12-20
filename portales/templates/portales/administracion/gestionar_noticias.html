@@ -21,6 +21,10 @@
             <strong>{{ mes_count }}</strong>
             <span>Este mes</span>
         </article>
+        <article>
+            <strong>{{ archivadas_count }}</strong>
+            <span>Archivadas</span>
+        </article>
     </div>
 
     <section class="noticias-listado">
@@ -35,20 +39,29 @@
                    class="{% if estado_seleccionado == 'todas' %}seleccionado{% endif %}">
                     Todas
                 </a>
+
                 <a href="?estado=publicadas"
                    class="{% if estado_seleccionado == 'publicadas' %}seleccionado{% endif %}">
                     Publicadas
                 </a>
+
                 <a href="?estado=borradores"
                    class="{% if estado_seleccionado == 'borradores' %}seleccionado{% endif %}">
                     Borradores
                 </a>
+
+                <a href="?estado=archivadas"
+                   class="{% if estado_seleccionado == 'archivadas' %}seleccionado{% endif %}">
+                    Archivadas
+                </a>
             </div>
 
-            <a href="{% url 'crear_noticia' %}" class="noticias-nueva">
-                <i class="fa-solid fa-plus"></i>
-                Nueva noticia
-            </a>
+            {% if estado_seleccionado != 'archivadas' %}
+                <a href="{% url 'crear_noticia' %}" class="noticias-nueva">
+                    <i class="fa-solid fa-plus"></i>
+                    Nueva noticia
+                </a>
+            {% endif %}
         </header>
 
         <div class="noticias-admin-lista">
@@ -67,7 +80,9 @@
                         <p>{{ noticia.descripcion|truncatechars:150 }}</p>
 
                         <div class="noticia-admin-datos">
-                            {% if noticia.publicada %}
+                            {% if noticia.archivada %}
+                                <span class="estado-borrador">Archivada</span>
+                            {% elif noticia.publicada %}
                                 <span class="estado-publicada">Publicada</span>
                             {% else %}
                                 <span class="estado-borrador">Borrador</span>
@@ -83,31 +98,45 @@
                     </div>
 
                     <div class="noticia-admin-acciones">
-                        <a href="{% url 'editar_noticia' noticia.id %}"
-                        class="noticia-admin-accion"
-                        aria-label="Editar noticia">
-                            <i class="fa-solid fa-pen"></i>
-                        </a>
+                        {% if not noticia.archivada %}
+                            <a href="{% url 'editar_noticia' noticia.id %}"
+                               class="noticia-admin-accion"
+                               aria-label="Editar noticia">
+                                <i class="fa-solid fa-pen"></i>
+                            </a>
 
-                        <form method="post"
-                            action="{% url 'cambiar_estado_noticia' noticia.id %}">
-                            {% csrf_token %}
-                            <button type="submit"
-                                    aria-label="{% if noticia.publicada %}Ocultar{% else %}Publicar{% endif %} noticia"
-                                    onclick="return confirm('¿Quieres cambiar el estado de esta noticia?')">
-                                <i class="fa-solid {% if noticia.publicada %}fa-eye-slash{% else %}fa-paper-plane{% endif %}"></i>
-                            </button>
-                        </form>
+                            <form method="post"
+                                  action="{% url 'cambiar_estado_noticia' noticia.id %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        aria-label="{% if noticia.publicada %}Ocultar{% else %}Publicar{% endif %} noticia"
+                                        onclick="return confirm('¿Quieres cambiar el estado de esta noticia?')">
+                                    <i class="fa-solid {% if noticia.publicada %}fa-eye-slash{% else %}fa-paper-plane{% endif %}"></i>
+                                </button>
+                            </form>
 
-                        <form method="post"
-                            action="{% url 'eliminar_noticia' noticia.id %}">
-                            {% csrf_token %}
-                            <button type="submit"
-                                    aria-label="Eliminar noticia"
-                                    onclick="return confirm('¿Seguro que quieres eliminar esta noticia?')">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </form>
+                            <form method="post"
+                                  action="{% url 'eliminar_noticia' noticia.id %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        aria-label="Archivar noticia"
+                                        title="Archivar noticia"
+                                        onclick="return confirm('¿Seguro que quieres archivar esta noticia? Podrás conservarla en el apartado Archivadas.')">
+                                    <i class="fa-solid fa-box-archive"></i>
+                                </button>
+                            </form>
+                        {% else %}
+                            <form method="post"
+                                action="{% url 'restaurar_noticia' noticia.id %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                        class="btn-restaurar-noticia"
+                                        onclick="return confirm('¿Quieres restaurar esta noticia?')">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                    Restaurar
+                                </button>
+                            </form>
+                        {% endif %}
                     </div>
                 </article>
             {% empty %}
@@ -116,6 +145,27 @@
                     <p>No hay noticias para mostrar en este filtro.</p>
                 </div>
             {% endfor %}
+            {% if page_obj.has_other_pages %}
+                <nav class="avb-pagination" aria-label="Paginación de noticias">
+
+                    {% if page_obj.has_previous %}
+                        <a href="?estado={{ estado_seleccionado }}&page={{ page_obj.previous_page_number }}">
+                            Anterior
+                        </a>
+                    {% endif %}
+
+                    <span>
+                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                    </span>
+
+                    {% if page_obj.has_next %}
+                        <a href="?estado={{ estado_seleccionado }}&page={{ page_obj.next_page_number }}">
+                            Siguiente
+                        </a>
+                    {% endif %}
+
+                </nav>
+            {% endif %}
         </div>
     </section>
 </section>

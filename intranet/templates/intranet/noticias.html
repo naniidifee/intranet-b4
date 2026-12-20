@@ -71,6 +71,27 @@
         <p>Intenta con otra categoría o vuelve más tarde para nuevos comunicados.</p>
       </div>
     {% endfor %}
+    {% if page_obj.has_other_pages %}
+      <nav class="avb-pagination" aria-label="Paginación de noticias">
+
+        {% if page_obj.has_previous %}
+          <a href="?{% if categoria_activa != 'todas' %}categoria={{ categoria_activa|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">
+            Anterior
+          </a>
+        {% endif %}
+
+        <span>
+          Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+          <a href="?{% if categoria_activa != 'todas' %}categoria={{ categoria_activa|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">
+            Siguiente
+          </a>
+        {% endif %}
+
+      </nav>
+    {% endif %}
 
     <div id="noSearchResults" class="avb-empty-state is-hidden">
       <i class="fa-solid fa-magnifying-glass"></i>

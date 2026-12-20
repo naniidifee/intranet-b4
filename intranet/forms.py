@@ -33,7 +33,7 @@ class NoticiaForm(forms.ModelForm):
                 "placeholder": "Desarrollo completo de la noticia...",
             }),
             "imagen": forms.ClearableFileInput(attrs={
-                "accept": "image/png,image/jpeg",
+                "accept": ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp",
             }),
             "fecha": forms.DateInput(attrs={
                 "type": "date",

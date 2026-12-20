@@ -572,3 +572,65 @@
     max-height: 175px;
   }
 }
+/* ==========================================================================
+   PAGINACIÓN DEL PORTAL PÚBLICO
+   ========================================================================== */
+
+.avb-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 35px auto 25px;
+    padding: 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.avb-pagination a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 105px;
+    padding: 11px 20px;
+    border: 1px solid #1e3a5f;
+    border-radius: 8px;
+    background-color: #1e3a5f;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.avb-pagination a:hover {
+    background-color: #f5a800;
+    border-color: #f5a800;
+    color: #1e3a5f;
+    transform: translateY(-2px);
+}
+
+.avb-pagination span {
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 12px;
+}
+
+@media (max-width: 480px) {
+    .avb-pagination {
+        gap: 8px;
+    }
+
+    .avb-pagination a {
+        min-width: 90px;
+        padding: 10px 14px;
+    }
+
+    .avb-pagination span {
+        width: 100%;
+        text-align: center;
+        order: -1;
+    }
+}
