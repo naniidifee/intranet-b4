@@ -6,9 +6,11 @@ Las reservas de espacios del docente están en reservas.py.
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from django.utils import timezone
 
 from ..cursos import especialidad_de_curso
 from ..models import ClaseHorario
+from ..servicios_horario import semana_del_docente
 from usuarios.permisos import rol_requerido
 
 
@@ -79,7 +81,7 @@ def lista_curso_docente(request):
 
 
 # ===== Horario del docente =====
-# Lista las clases asignadas al docente, ordenadas por día y bloque.
+# Muestra la semana en tarjetas por día. "hoy" (1 = lunes) resalta el día actual.
 @login_required(login_url="login")
 @rol_requerido("Docente")
 def horario_docente(request):
@@ -103,7 +105,8 @@ def horario_docente(request):
         request,
         "portales/docente/horario_docente.html",
         {
-            "clases": clases,
+            "semana": semana_del_docente(clases),
+            "hoy": timezone.localdate().isoweekday(),
             "nombre_docente": nombre_docente,
         },
     )

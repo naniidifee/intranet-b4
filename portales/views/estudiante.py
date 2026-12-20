@@ -7,13 +7,15 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.shortcuts import redirect, render
 
+from ..mapa_liceo import armar_mapa
 from ..models import BloqueHorario, ClaseHorario, HorarioArchivo
 from ..servicios_horario import dias_del_bloque
 
 
 # ===== Horario del estudiante =====
 # Muestra la grilla de su curso (bloques x días), sus electivas y talleres,
-# el horario subido como archivo (si existe) y la lista de compañeros.
+# el horario subido como archivo (si existe), la lista de compañeros y el
+# mapa del liceo con las salas de su curso marcadas.
 @login_required(login_url="login")
 def horario_estudiante(request):
     try:
@@ -26,6 +28,7 @@ def horario_estudiante(request):
         raise PermissionDenied
 
     curso = perfil_estudiante.curso  # None si aún no tiene
+    clases = []
     bloques = []
     electividades = []
     talleres = []
@@ -97,6 +100,7 @@ def horario_estudiante(request):
             "talleres": talleres,
             "companeros": companeros,
             "archivo_horario": archivo_horario,
+            "mapa": armar_mapa(clases),
         },
     )
 # ===== Horario del estudiante =====

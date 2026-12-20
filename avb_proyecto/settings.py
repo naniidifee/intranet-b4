@@ -168,9 +168,17 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
 # ===== Seguridad al publicar =====
 
+# ===== Recuperación de contraseña =====
+# Segundos que dura el enlace del correo: 60 segundos x 30 = 30 minutos.
+# Si no se define, Django usa 3 días.
+PASSWORD_RESET_TIMEOUT = 60 * 30
+# ===== Recuperación de contraseña =====
+
 # ===== Reservas de espacios =====
 # Horas mínimas de anticipación para pedir un espacio
 RESERVA_ANTICIPACION_HORAS = 24
+# Días máximos de anticipación: no se puede reservar para más adelante
+RESERVA_ANTICIPACION_MAXIMA_DIAS = 30
 # Horas mínimas para poder cancelar una reserva ya aprobada
 RESERVA_CANCELACION_HORAS = 24
 # Filas por página en las listas de reservas

@@ -75,3 +75,54 @@ def dias_del_bloque(bloque, clases):
         })
     return dias
 # ===== Días de un bloque =====
+
+
+# ===== Semana del docente =====
+# Agrupa las clases del docente por día, en tarjetas:
+# - varios cursos a la misma hora en la misma clase -> una tarjeta con todos;
+# - bloques seguidos de la misma clase -> una tarjeta con el horario completo.
+# "clases" viene ordenada por día y hora. Cada curso recibe un color (1 a 10).
+def semana_del_docente(clases):
+    codigos = sorted({clase.curso.codigo for clase in clases})
+    colores = {codigo: i % 10 + 1 for i, codigo in enumerate(codigos)}
+
+    # 1. Clases conjuntas: misma hora, asignatura, salas y grupo
+    juntas = {}
+    for clase in clases:
+        inicio, fin = horas_de_clase(clase.bloque, clase.segmento)
+        clave = (clase.dia, inicio, fin, clase.asignatura, clase.sala, clase.grupo)
+        tarjeta = juntas.setdefault(clave, {
+            "dia": clase.dia,
+            "inicio": inicio,
+            "fin": fin,
+            "asignatura": clase.asignatura,
+            "sala": clase.sala,
+            "grupo": clase.get_grupo_display() if clase.grupo != "todos" else "",
+            "cursos": [],
+            "color": colores[clase.curso.codigo],
+        })
+        if clase.curso.codigo not in tarjeta["cursos"]:
+            tarjeta["cursos"].append(clase.curso.codigo)
+
+    # 2. Bloques seguidos: se alarga la tarjeta anterior
+    dias = {numero: [] for numero, _ in ClaseHorario.DIAS}
+    iguales = ("asignatura", "sala", "grupo", "cursos")
+    for tarjeta in sorted(juntas.values(), key=lambda t: (t["dia"], t["inicio"], t["fin"])):
+        tarjeta["cursos"].sort()
+        for anterior in dias[tarjeta["dia"]]:
+            if anterior["fin"] == tarjeta["inicio"] and all(
+                anterior[campo] == tarjeta[campo] for campo in iguales
+            ):
+                anterior["fin"] = tarjeta["fin"]
+                break
+        else:
+            dias[tarjeta["dia"]].append(tarjeta)
+
+    return {
+        "dias": [
+            {"numero": numero, "nombre": nombre, "tarjetas": dias[numero]}
+            for numero, nombre in ClaseHorario.DIAS
+        ],
+        "cursos": [{"codigo": codigo, "color": colores[codigo]} for codigo in codigos],
+    }
+# ===== Semana del docente =====
