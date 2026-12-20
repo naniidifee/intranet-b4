@@ -1,6 +1,7 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.shortcuts import redirect, render
 from .models import perfil, SolicitudRecuperacion
 from django.views.decorators.http import require_POST
@@ -12,7 +13,6 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from correo_avb.services import enviar_correo_avb
 from usuarios.permisos import rol_requerido
-from django.db.models import Q
 
 # Create your views here.
 
@@ -31,7 +31,7 @@ def solicitar_recuperacion(request):
 
     return render(
         request,
-        "usuarios/soli1citar_recuperacion.html",
+        "usuarios/solicitar_recuperacion.html",
         {"form": form},
     )
 
@@ -176,6 +176,38 @@ def listar_usuarios(request):
     )
 
 @login_required(login_url="login")
+@rol_requerido("Administrador")
+def editar_usuario(request, usuario_id):
+    perfil_obj = get_object_or_404(
+        perfil.objects.select_related("usuario", "rol"),
+        usuario_id=usuario_id,
+    )
+
+    form = EditarPerfilUsuarioForm(
+        request.POST or None,
+        instance=perfil_obj,
+    )
+
+    if request.method == "POST" and form.is_valid():
+        perfil_actualizado = form.save()
+        usuario = perfil_actualizado.usuario
+        usuario.is_staff = (
+            usuario.is_superuser
+            or perfil_actualizado.rol.nombre == "Administrador"
+        )
+        usuario.email = form.cleaned_data["email"]
+        usuario.save(update_fields=["is_staff", "email"])
+
+        messages.success(request, "Los datos del usuario se actualizaron.")
+        return redirect("listar_usuarios")
+
+    return render(
+        request,
+        "usuarios/editar_usuario.html",
+        {"form": form, "perfil": perfil_obj},
+    )
+
+@login_required(login_url="login")
 @require_POST
 @rol_requerido("Administrador")
 def cambiar_estado_usuario(request, usuario_id):
@@ -189,6 +221,4 @@ def cambiar_estado_usuario(request, usuario_id):
     usuario.is_active = not usuario.is_active
     usuario.save(update_fields=["is_active"])
 
-    estado = "reactivada" if usuario.is_active else "desactivada"
-    messages.success(request, f"La cuenta de {perfil_obj.nombre_completo} fue {estado}.")
     return redirect("listar_usuarios")
