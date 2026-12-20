@@ -1,5 +1,12 @@
 {% extends "portales/base_administrador.html" %}
 
+{% load static %}
+
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=11">
+{% endblock %}
+
 {% block title %}Registrar usuario{% endblock %}
 
 {% block contenido_admin %}
@@ -35,24 +42,48 @@
     </form>
 </section>
 
+<script src="{% static 'recursos/js/selector_multiple.js' %}?v=7" defer></script>
 <script>
+    // ===== Campos según el rol =====
     // El curso solo se muestra (y se exige) cuando el rol elegido es Estudiante
+    // y el nombre en el horario, cuando es Docente.
     (function () {
         const rol = document.getElementById("id_rol");
         const curso = document.getElementById("id_curso");
         if (!rol || !curso) return;
 
         const campoCurso = curso.closest(".campo-formulario");
+        const campoHorario = document.getElementById("id_nombres_horario").closest(".campo-formulario");
 
-        function actualizarCurso() {
+        function actualizarCampos() {
             const esEstudiante = rol.value === "Estudiante";
             campoCurso.style.display = esEstudiante ? "" : "none";
             curso.required = esEstudiante;
             if (!esEstudiante) curso.value = "";
+            campoHorario.style.display = rol.value === "Docente" ? "" : "none";
         }
 
-        rol.addEventListener("change", actualizarCurso);
-        actualizarCurso();
+        rol.addEventListener("change", actualizarCampos);
+        actualizarCampos();
     })();
+    // ===== Campos según el rol =====
+
+    // ===== Evitar el doble envío =====
+    // Al enviar, el botón se desactiva para que un doble clic no cree la
+    // cuenta dos veces. Si se vuelve con "Atrás", se activa de nuevo.
+    (function () {
+        const boton = document.querySelector(".admin-formulario--registro button[type=submit]");
+        const texto = boton.textContent;
+
+        boton.form.addEventListener("submit", function () {
+            boton.disabled = true;
+            boton.textContent = "Creando usuario…";
+        });
+        window.addEventListener("pageshow", function () {
+            boton.disabled = false;
+            boton.textContent = texto;
+        });
+    })();
+    // ===== Evitar el doble envío =====
 </script>
 {% endblock %}

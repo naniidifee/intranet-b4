@@ -4,7 +4,7 @@
 
 {% block extra_css %}
 {{ block.super }}
-<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=7">
+<link rel="stylesheet" href="{% static 'recursos/css/horarios.css' %}?v=11">
 {% endblock %}
 
 {% block title %}Editar usuario{% endblock %}
@@ -33,6 +33,10 @@
                 {% for error in field.errors %}
                     <p class="error-formulario">{{ error }}</p>
                 {% endfor %}
+
+                {% if field.help_text %}
+                    <small>{{ field.help_text }}</small>
+                {% endif %}
             </div>
         {% endfor %}
 
