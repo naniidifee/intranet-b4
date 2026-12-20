@@ -1,6 +1,9 @@
 from django.db import models
 from django.contrib.auth.models import User
 
+# ===== Roles =====
+# Administrador, Docente, Estudiante o Inspectoría. Si a un perfil no se le
+# indica rol, queda como Estudiante, que es el que tiene menos permisos.
 def rol_defecto():
     rol, _ = Rol.objects.get_or_create(nombre="Estudiante")
     return rol.pk
@@ -10,8 +13,13 @@ class Rol(models.Model):
 
     def __str__(self):
         return self.nombre
+# ===== Roles =====
 
 
+# ===== Perfil =====
+# Django guarda la cuenta (usuario y contraseña) en User. El perfil agrega los
+# datos del liceo y se une a ella con una relación uno a uno:
+#   request.user.perfil.rol.nombre  -> rol de quien está conectado
 class perfil(models.Model):
     rol = models.ForeignKey(Rol, on_delete=models.RESTRICT, default=rol_defecto)
     nombre_completo= models.CharField(max_length=25)
@@ -29,7 +37,11 @@ class perfil(models.Model):
     nombres_horario = models.CharField(max_length=200, blank=True, default="")
 
     usuario = models.OneToOneField(User, on_delete=models.CASCADE)
+# ===== Perfil =====
 
+
+# ===== Solicitud de recuperación de contraseña =====
+# Queda "pendiente" hasta que el administrador la aprueba o la rechaza.
 class SolicitudRecuperacion(models.Model):
 
     ESTADOS = [
@@ -55,3 +67,4 @@ class SolicitudRecuperacion(models.Model):
 
     def __str__(self):
         return f"{self.rut} - {self.estado}"
+# ===== Solicitud de recuperación de contraseña =====

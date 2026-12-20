@@ -1,0 +1,47 @@
+{# ===== Mapa del liceo ===== #}
+{# Recibe "mapa" desde la vista (ver portales/mapa_liceo.py): #}
+{# mapa.sectores dibuja los edificios y mapa.detalle lo lee mapa_liceo.js. #}
+<div class="mapa-barra">
+    <label class="mapa-buscar">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="mapa-buscar" placeholder="Buscar sala, por ejemplo LEN11" aria-label="Buscar sala" autocomplete="off">
+    </label>
+    <span class="mapa-leyenda"><i></i> Salas de tu curso</span>
+</div>
+
+<div class="mapa-plano" id="mapa-plano">
+    {% for sector in mapa.sectores %}
+        <article class="mapa-sector mapa-{{ sector.forma }} mapa-{{ sector.ancho }}">
+            <h3><i class="fa-solid {{ sector.icono }}" aria-hidden="true"></i> {{ sector.nombre }}</h3>
+
+            {% for piso in sector.pisos %}
+                <div class="mapa-piso">
+                    {% if piso.numero %}<span class="mapa-piso-numero">Piso {{ piso.numero }}</span>{% endif %}
+                    <div class="mapa-salas">
+                        {% for sala in piso.salas %}
+                            <button type="button"
+                                    class="mapa-sala{% if sala.mia %} mia{% endif %}"
+                                    data-sala="{{ sala.id }}"
+                                    aria-pressed="false">{% if sala.icono %}<i class="fa-solid {{ sala.icono }}" aria-hidden="true"></i> {% endif %}{{ sala.nombre }}{% if sala.mia %}<span class="mapa-oculto"> (sala de tu curso)</span>{% endif %}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </article>
+    {% empty %}
+        <p>Aún no hay salas registradas.</p>
+    {% endfor %}
+</div>
+
+<p class="mapa-sin-resultados" id="mapa-sin-resultados" hidden>No hay ninguna sala con ese nombre.</p>
+
+{# Detalle de la sala elegida; aria-live avisa el cambio a lectores de pantalla #}
+<div class="mapa-detalle" id="mapa-detalle" aria-live="polite">
+    <p>Presiona una sala para ver dónde está y cuándo tienes clases ahí.</p>
+</div>
+
+<p class="mapa-nota">Esquema por sectores. No está a escala ni muestra la posición exacta de cada edificio.</p>
+
+{# json_script entrega los datos al JavaScript de forma segura #}
+{{ mapa.detalle|json_script:"mapa-datos" }}
+{# ===== Mapa del liceo ===== #}

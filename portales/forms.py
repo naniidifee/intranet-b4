@@ -10,6 +10,13 @@ from django.utils import timezone
 from .cursos import NIVELES
 from .docentes import clave_nombre, cuentas_por_nombre, ids_docentes, separar_nombres
 from .models import BloqueHorario, ClaseHorario, Curso, HorarioArchivo, ReservaEspacio, Sala
+from .reglas_reserva import (
+    clases_a_la_hora,
+    clases_de_la_sala,
+    clases_del_docente,
+    otra_reserva_del_docente,
+    resumen_de_clases,
+)
 
 
 # ===== Lista de cursos para los formularios (M5) =====
@@ -406,6 +413,11 @@ def inicio_de_bloque(fecha, bloque):
     return timezone.make_aware(datetime.combine(fecha, bloque.hora_inicio))
 
 
+# ===== Solicitud de reserva (docente) =====
+# clean() revisa las reglas en orden y se detiene en la primera que falla:
+# 1. día hábil   2. que no haya pasado   3. mínimo y máximo de anticipación
+# 4. que el espacio esté libre (sin otra reserva y sin clases)
+# 5. que el docente no tenga otra reserva a la misma hora
 class SolicitudReservaForm(forms.Form):
     """Datos que envía un docente para pedir un espacio."""
 
@@ -451,11 +463,24 @@ class SolicitudReservaForm(forms.Form):
                 f"Debes reservar con al menos {horas} horas de anticipación."
             )
 
+        dias = settings.RESERVA_ANTICIPACION_MAXIMA_DIAS
+        if fecha > ahora.date() + timedelta(days=dias):
+            raise forms.ValidationError(
+                f"Solo puedes reservar hasta {dias} días antes de la fecha."
+            )
+
         if ReservaEspacio.objects.filter(
             espacio=espacio, fecha=fecha, bloque=bloque, estado="aprobada",
         ).exists():
             raise forms.ValidationError(
                 "Ese bloque ya está reservado por otro docente."
+            )
+
+        # El espacio no puede tener una clase del horario a esa hora
+        en_la_sala = clases_a_la_hora(clases_de_la_sala(espacio), fecha, bloque)
+        if en_la_sala:
+            raise forms.ValidationError(
+                f"{espacio} tiene clase a esa hora: {resumen_de_clases(en_la_sala)}."
             )
 
         if self.docente and ReservaEspacio.objects.filter(
@@ -467,4 +492,19 @@ class SolicitudReservaForm(forms.Form):
         ).exists():
             raise forms.ValidationError("Ya tienes una solicitud para ese bloque.")
 
+        if self.docente:
+            # El docente no puede estar en dos espacios a la vez
+            otra = otra_reserva_del_docente(self.docente, fecha, bloque)
+            if otra:
+                raise forms.ValidationError(
+                    f"Ya tienes una reserva en {otra.espacio} a esa hora."
+                )
+
+            # Si está en clases a esa hora, la reserva queda para ese curso:
+            # se anota al comienzo del motivo para que Administración lo vea.
+            suyas = clases_a_la_hora(clases_del_docente(self.docente), fecha, bloque)
+            if suyas and datos.get("motivo"):
+                datos["motivo"] = f"{resumen_de_clases(suyas)}: {datos['motivo']}"[:150]
+
         return datos
+# ===== Solicitud de reserva (docente) =====

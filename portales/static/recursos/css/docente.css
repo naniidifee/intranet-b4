@@ -55,7 +55,7 @@
     flex: 0 0 38px;
     place-items: center;
     border-radius: 50%;
-    background: #f5a800;
+    background: var(--gold);
     color: #102b5c;
 }
 
@@ -96,7 +96,7 @@
 .docente-menu > a:not(.docente-marca):hover,
 .docente-menu > a.activo {
     background: #203650;
-    color: #f5a800;
+    color: var(--gold);
 }
 
 .docente-salir {
@@ -206,7 +206,7 @@
 
 .reservas-fecha > i,
 .reservas-sala > i {
-    color: #f5a800;
+    color: var(--gold);
 }
 
 .reservas-fecha > span,
@@ -404,7 +404,7 @@ button.reserva-disponible:hover {
 }
 
 .docente-lista-curso h2 i {
-    color: #f5a800;
+    color: var(--gold);
 }
 
 .lista-curso-controles {
@@ -595,6 +595,28 @@ button.reserva-pendiente {
     cursor: pointer;
 }
 
+/* El espacio tiene una clase del horario */
+.reserva-con-clase {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border: 1px solid #c4b5fd;
+    border-radius: 9px;
+    background: #f5f3ff;
+    color: #5b21b6;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.reservas-leyenda .con-clase {
+    border-color: #c4b5fd;
+    background: #f5f3ff;
+}
+
+.reserva-con-clase small,
 .reserva-ocupado small,
 button.reserva-mia small,
 button.reserva-pendiente small {
@@ -651,16 +673,19 @@ button.reserva-pendiente small {
 .reserva-estado.rechazada { background: #fff1f2; color: #9f1239; }
 .reserva-estado.cancelada { background: #f3f4f6; color: #64748b; }
 
+/* ===== Ventana "Solicitar reserva" =====
+   margin: auto la centra: el navegador ya lo hace, pero styles.css pone
+   margin: 0 a todo y la dejaba pegada en la esquina. */
 .reserva-dialogo {
-    width: min(92vw, 420px);
-    padding: 1.4rem;
-    border: 0;
-    border-radius: 16px;
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+    margin: auto;
 }
 
-.reserva-dialogo::backdrop {
-    background: rgba(10, 22, 40, 0.5);
+.reserva-dialogo-aviso {
+    padding: 0.7rem 0.9rem;
+    border-left: 4px solid #f5a900;
+    border-radius: 8px;
+    background: #fff8e1;
+    font-size: 0.82rem;
 }
 
 .reserva-dialogo h2 {
@@ -709,8 +734,8 @@ button.reserva-pendiente small {
 }
 
 .reserva-dialogo-acciones button[type="submit"] {
-    background: #f5a800;
-    color: #0a1628;
+    background: var(--gold);
+    color: var(--dark);
 }
 .reservas-intro {
     display: flex;
@@ -735,7 +760,7 @@ button.reserva-pendiente small {
 
 .reservas-intro h2 {
     margin: 0.35rem 0;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: 1.45rem;
 }
 
@@ -752,7 +777,7 @@ button.reserva-pendiente small {
     padding: 0.85rem 1rem;
     border-radius: 12px;
     background: #f3f6fa;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 .reservas-espacio-activo i {
@@ -774,7 +799,7 @@ button.reserva-pendiente small {
     padding: 1.5rem;
     border: 1px solid #dbe3ed;
     border-radius: 18px;
-    color: #102b4e;
+    color: var(--navy-texto);
     box-shadow: 0 20px 60px rgb(8 22 42 / 25%);
 }
 
@@ -813,7 +838,7 @@ button.reserva-pendiente small {
 
 .reserva-dialogo-acciones button[type="submit"] {
     background: #f5a900;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 @media (max-width: 650px) {
@@ -832,7 +857,6 @@ button.reserva-pendiente small {
 }
 
 .docente-horario-encabezado,
-.docente-horario-tabla-contenedor,
 .docente-horario-vacio {
     padding: 1.5rem;
     border: 1px solid #e1e8f0;
@@ -854,7 +878,7 @@ button.reserva-pendiente small {
 
 .docente-horario-encabezado h2 {
     margin: 0.4rem 0;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: 1.5rem;
 }
 
@@ -863,41 +887,146 @@ button.reserva-pendiente small {
     color: #64748b;
 }
 
-.docente-horario-tabla-contenedor {
-    overflow-x: auto;
-    padding: 0;
+/* ===== Mi horario: semana en tarjetas =====
+   Cada curso tiene un color (--curso) que se repite en su etiqueta y en
+   todas sus clases. --fondo es el mismo color, muy claro. */
+.color-1 { --curso: #1d4ed8; --fondo: #eef4ff; }
+.color-2 { --curso: #a16207; --fondo: #fff8e1; }
+.color-3 { --curso: #15803d; --fondo: #ecfaf1; }
+.color-4 { --curso: #7e22ce; --fondo: #f7f0ff; }
+.color-5 { --curso: #be185d; --fondo: #fff0f6; }
+.color-6 { --curso: #0f766e; --fondo: #e9f9f7; }
+.color-7 { --curso: #b91c1c; --fondo: #fef0f0; }
+.color-8 { --curso: #475569; --fondo: #f1f5f9; }
+.color-9 { --curso: #c2410c; --fondo: #fff3ea; }
+.color-10 { --curso: #4d7c0f; --fondo: #f4fae6; }
+
+.semana-cursos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
 }
 
-.docente-horario-tabla {
-    width: 100%;
-    border-collapse: collapse;
-    color: #17375e;
+.semana-cursos strong {
+    margin-right: 0.25rem;
+    color: var(--navy-texto);
 }
 
-.docente-horario-tabla th {
-    padding: 1rem;
-    background: #0b1729;
+.semana-curso {
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--curso);
+    border-radius: 999px;
+    background: var(--fondo);
+    color: var(--curso);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.semana-curso:hover,
+.semana-curso:focus-visible {
+    background: var(--curso);
     color: #fff;
-    text-align: left;
-    white-space: nowrap;
 }
 
-.docente-horario-tabla th:first-child {
-    border-radius: 15px 0 0;
+.semana-docente {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.75rem;
 }
 
-.docente-horario-tabla th:last-child {
-    border-radius: 0 15px 0 0;
+.semana-dia {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.75rem;
+    border: 1px solid #e1e8f0;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgb(15 35 65 / 7%);
 }
 
-.docente-horario-tabla td {
-    padding: 1rem;
-    border-bottom: 1px solid #e5eaf0;
+.semana-dia--hoy {
+    border-color: #f5a900;
+    box-shadow: 0 0 0 2px rgb(245 169 0 / 35%);
 }
 
-.docente-horario-tabla tbody tr:nth-child(even) {
-    background: #f5f7fa;
+.semana-dia h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    color: var(--navy-texto);
+    font-size: 1rem;
 }
+
+.semana-dia h3 span {
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: #f5a900;
+    color: #0b1729;
+    font-size: 0.72rem;
+}
+
+.semana-clase {
+    padding: 0.65rem 0.7rem;
+    border-left: 4px solid var(--curso);
+    border-radius: 10px;
+    background: var(--fondo);
+    color: #334155;
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+}
+
+.semana-clase p {
+    margin: 0.15rem 0 0;
+}
+
+.semana-clase .semana-hora {
+    margin: 0;
+    font-weight: 600;
+}
+
+.semana-clase h4,
+.semana-clase summary {
+    margin: 0.15rem 0 0;
+    color: var(--curso);
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.semana-clase summary {
+    cursor: pointer;
+}
+
+.semana-sala i {
+    color: var(--curso);
+}
+
+.semana-grupo {
+    display: inline-block;
+    margin-top: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: #fff;
+    font-size: 0.72rem;
+}
+
+.semana-libre {
+    margin: 0;
+    padding: 1rem 0;
+    color: #64748b;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+@media (max-width: 1100px) {
+    .semana-docente {
+        grid-template-columns: 1fr;
+    }
+}
+/* ===== Mi horario: semana en tarjetas ===== */
 
 .docente-horario-vacio {
     padding: 3rem 1.5rem;
@@ -912,7 +1041,7 @@ button.reserva-pendiente small {
 
 .docente-horario-vacio h3 {
     margin: 0.8rem 0 0.3rem;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 .docente-horario-vacio p {
@@ -924,10 +1053,6 @@ button.reserva-pendiente small {
     .docente-horario-encabezado,
     .docente-horario-vacio {
         padding: 1.2rem;
-    }
-
-    .docente-horario-tabla {
-        min-width: 700px;
     }
 }
 /* Identidad del docente */

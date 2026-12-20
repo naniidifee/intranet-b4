@@ -1,0 +1,15 @@
+{% extends "intranet/base.html" %}
+{# ===== Página 403 ===== #}
+{# Aparece cuando @rol_requerido rechaza a un usuario (PermissionDenied). #}
+
+{% block title %}Sin permiso{% endblock %}
+
+{% block content %}
+<section class="pagina-error">
+    <strong>403</strong>
+    <h1>No tienes permiso para ver esta página</h1>
+    <p>Tu cuenta no tiene el rol necesario. Si crees que es un error, avisa a Administración.</p>
+    <a href="{% if request.user.is_authenticated %}{% url 'intranet_dashboard' %}{% else %}{% url 'login' %}{% endif %}">Volver a la intranet</a>
+</section>
+{% endblock %}
+{# ===== Página 403 ===== #}

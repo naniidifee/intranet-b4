@@ -1,12 +1,12 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q
-from django.shortcuts import redirect, render
+from django.db import IntegrityError
 from .models import perfil, SolicitudRecuperacion
 from django.views.decorators.http import require_POST
 
 from .forms import CrearUsuarioForm, EditarPerfilUsuarioForm, SolicitudRecuperacionForm
+from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -14,10 +14,17 @@ from django.utils.http import urlsafe_base64_encode
 from correo_avb.services import enviar_correo_avb
 from usuarios.permisos import rol_requerido
 
-# Create your views here.
+# Cómo leer este archivo:
+# - @login_required: si no hay sesión iniciada, envía a la página de acceso.
+# - @rol_requerido("..."): si el rol no corresponde, responde 403.
+# - @require_POST: la vista solo acepta formularios enviados, no enlaces.
+# - messages.success / error: aviso que se muestra en la página siguiente.
 
 
 
+# ===== Pedir recuperación de contraseña (pública) =====
+# Quien olvidó su clave deja sus datos. Solo se guarda la solicitud: el correo
+# se envía cuando el administrador la aprueba.
 def solicitar_recuperacion(request):
     form = SolicitudRecuperacionForm(request.POST or None)
 
@@ -34,7 +41,15 @@ def solicitar_recuperacion(request):
         "usuarios/solicitar_recuperacion.html",
         {"form": form},
     )
+# ===== Pedir recuperación de contraseña (pública) =====
 
+
+# ===== Solicitudes de recuperación (administrador) =====
+# listar: muestra todas las solicitudes.
+# resolver: rechaza, o aprueba y envía un enlace para crear una clave nueva.
+# El enlace lleva dos datos: uid (qué cuenta es) y token (sirve una sola vez).
+# Vence a los 30 minutos (PASSWORD_RESET_TIMEOUT en settings.py).
+# Se envía al correo de la cuenta, nunca a uno que escriba quien lo pide.
 @login_required(login_url="login")
 @rol_requerido("Administrador")
 def listar_solicitudes_recuperacion(request):
@@ -107,6 +122,8 @@ def resolver_solicitud_recuperacion(request, solicitud_id):
                 "El administrador aprobó tu solicitud. "
                 "Usa este enlace para crear una contraseña nueva:\n\n"
                 f"{enlace}\n\n"
+                f"El enlace vence en {settings.PASSWORD_RESET_TIMEOUT // 60} minutos. "
+                "Si ya venció, vuelve a solicitar la recuperación.\n\n"
                 "Si no solicitaste este cambio, contacta al liceo."
             ),
         )
@@ -129,63 +146,76 @@ def resolver_solicitud_recuperacion(request, solicitud_id):
         messages.success(request, "Solicitud rechazada.")
 
     return redirect("listar_solicitudes_recuperacion")
+# ===== Solicitudes de recuperación (administrador) =====
 
+
+# ===== Crear usuario =====
+# Si el formulario se envía dos veces seguidas (doble clic), el segundo envío
+# puede pasar la validación antes de que el primero guarde. La base de datos
+# lo rechaza y aquí se muestra un aviso en vez de una página de error.
 @login_required(login_url="login")
 @rol_requerido("Administrador")
 def crear_usuario(request):
     form = CrearUsuarioForm(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
-        usuario = form.save()
-        messages.success(
-            request,
-            f"El usuario {usuario.username} fue creado correctamente."
-        )
-        return redirect("crear_usuario")
+        try:
+            usuario = form.save()
+        except IntegrityError:
+            form.add_error(
+                "username",
+                "Este RUT ya quedó registrado. Revísalo en Usuarios registrados.",
+            )
+        else:
+            messages.success(
+                request,
+                f"El usuario {usuario.username} fue creado correctamente."
+            )
+            return redirect("crear_usuario")
 
     return render(
         request,
         "usuarios/crear_usuario.html",
         {"form": form},
     )
+# ===== Crear usuario =====
 
+
+# ===== Listar usuarios =====
+# select_related trae el usuario, el rol y el curso en una sola consulta.
+# El buscador y los filtros los hace tablas.js en el navegador.
 @login_required(login_url="login")
 @rol_requerido("Administrador")
 def listar_usuarios(request):
-    busqueda = request.GET.get("q", "").strip()
-
     perfiles = (
         perfil.objects
-        .select_related("usuario", "rol")
+        .select_related("usuario", "rol", "curso")
         .order_by("nombre_completo")
     )
-
-    if busqueda:
-        rut = busqueda.replace(".", "")
-        perfiles = perfiles.filter(
-            Q(nombre_completo__icontains=busqueda)
-            | Q(rut__icontains=rut)
-            | Q(curso__icontains=busqueda)
-            | Q(usuario__email__icontains=busqueda)
-        )
 
     return render(
         request,
         "usuarios/listar_usuarios.html",
-        {"perfiles": perfiles, "busqueda": busqueda},
+        {"perfiles": perfiles},
     )
+# ===== Listar usuarios =====
 
+
+# ===== Editar usuario =====
+# Guarda el perfil y copia a la cuenta el correo y el permiso is_staff, que
+# deja entrar al admin de Django (/admin/) solo a los administradores.
 @login_required(login_url="login")
 @rol_requerido("Administrador")
 def editar_usuario(request, usuario_id):
     perfil_obj = get_object_or_404(
-        perfil.objects.select_related("usuario", "rol"),
+        perfil.objects.select_related("usuario", "rol", "curso"),
         usuario_id=usuario_id,
     )
 
     form = EditarPerfilUsuarioForm(
         request.POST or None,
         instance=perfil_obj,
+        editor=request.user,
     )
 
     if request.method == "POST" and form.is_valid():
@@ -206,7 +236,12 @@ def editar_usuario(request, usuario_id):
         "usuarios/editar_usuario.html",
         {"form": form, "perfil": perfil_obj},
     )
+# ===== Editar usuario =====
 
+
+# ===== Desactivar o reactivar una cuenta =====
+# No borra nada: con is_active=False la persona no puede entrar y, si estaba
+# conectada, Django cierra su sesión. Nadie puede desactivarse a sí mismo.
 @login_required(login_url="login")
 @require_POST
 @rol_requerido("Administrador")
@@ -221,4 +256,7 @@ def cambiar_estado_usuario(request, usuario_id):
     usuario.is_active = not usuario.is_active
     usuario.save(update_fields=["is_active"])
 
+    estado = "reactivada" if usuario.is_active else "desactivada"
+    messages.success(request, f"La cuenta de {perfil_obj.nombre_completo} fue {estado}.")
     return redirect("listar_usuarios")
+# ===== Desactivar o reactivar una cuenta =====

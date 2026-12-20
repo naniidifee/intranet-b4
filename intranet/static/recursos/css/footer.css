@@ -42,7 +42,7 @@
 }
 
 .footer-social-container a:hover {
-  background-color: #f5a800 !important;
+  background-color: var(--gold) !important;
   color: #070d17 !important;
 }
 
@@ -78,7 +78,7 @@
 }
 
 .footer-logo-badge {
-  background-color: #f5a800 !important;
+  background-color: var(--gold) !important;
   color: #070d17 !important;
   font-weight: 800 !important;
   font-size: 0.9rem !important;
@@ -102,7 +102,7 @@
 
 .footer-slogan {
   font-size: 0.8rem !important;
-  color: #f5a800 !important;
+  color: var(--gold) !important;
   font-style: italic !important;
   font-weight: 600 !important;
 }
@@ -125,7 +125,7 @@
 }
 
 .footer-links li i {
-  color: #f5a800 !important;
+  color: var(--gold) !important;
   margin-top: 0.2rem !important;
   flex-shrink: 0 !important;
 }

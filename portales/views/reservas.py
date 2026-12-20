@@ -21,6 +21,14 @@ from django.views.decorators.http import require_POST
 
 from ..forms import SolicitudReservaForm, inicio_de_bloque
 from ..models import BloqueHorario, ReservaEspacio, Sala
+from ..reglas_reserva import (
+    clases_a_la_hora,
+    clases_de_la_sala,
+    clases_del_docente,
+    otra_reserva_del_docente,
+    resumen_de_clases,
+    se_cruzan,
+)
 from .comun import nombre_docente, parsear_fecha
 from usuarios.permisos import rol_requerido
 from correo_avb.services import enviar_correo_avb
@@ -39,7 +47,9 @@ def _espacios_reservables():
 
 # ===== Disponibilidad semanal de un espacio (docente) =====
 # Grilla bloques x días (lunes a viernes) de la semana elegida, con el
-# estado de cada celda: pasado, mía, pendiente, ocupado o disponible.
+# estado de cada celda: pasado, mía, pendiente, ocupado (otro docente),
+# con_clase (el espacio tiene una clase), otra_reserva (el docente ya reservó
+# otro espacio a esa hora), fuera_de_plazo o disponible.
 @login_required(login_url="login")
 @rol_requerido("Docente")
 def reservar_espacios(request):
@@ -86,7 +96,22 @@ def reservar_espacios(request):
         if reserva.docente_id == request.user.id:
             propias[clave] = reserva
 
+    # Se consultan una sola vez y después se comparan con cada celda
+    clases_sala = clases_de_la_sala(espacio)
+    clases_mias = clases_del_docente(request.user)
+    otras_reservas = list(
+        ReservaEspacio.objects
+        .filter(
+            docente=request.user,
+            fecha__range=(dias[0], dias[-1]),
+            estado__in=["pendiente", "aprobada"],
+        )
+        .exclude(espacio_id=espacio)
+        .select_related("bloque", "espacio")
+    )
+
     anticipacion = timedelta(hours=settings.RESERVA_ANTICIPACION_HORAS)
+    ultimo_dia = hoy + timedelta(days=settings.RESERVA_ANTICIPACION_MAXIMA_DIAS)
     filas = []
     for bloque in BloqueHorario.objects.all():
         fila = {
@@ -107,6 +132,11 @@ def reservar_espacios(request):
                 }
                 propia = propias.get(clave)
                 ocupada = aprobadas.get(clave)
+                clases = clases_a_la_hora(clases_sala, dia, bloque)
+                otra = next(
+                    (r for r in otras_reservas if r.fecha == dia and se_cruzan(r.bloque, bloque)),
+                    None,
+                )
 
                 if dia < hoy or (dia == hoy and bloque.hora_fin <= ahora.time()):
                     celda["estado"] = "pasado"
@@ -117,22 +147,33 @@ def reservar_espacios(request):
                 elif ocupada is not None:
                     celda["estado"] = "ocupado"
                     celda["docente"] = nombre_docente(ocupada.docente)
-                elif inicio_de_bloque(dia, bloque) - ahora < anticipacion:
+                elif clases:
+                    celda["estado"] = "con_clase"
+                    celda["detalle"] = resumen_de_clases(clases)
+                elif otra is not None:
+                    celda["estado"] = "otra_reserva"
+                    celda["detalle"] = otra.espacio.nombre
+                elif inicio_de_bloque(dia, bloque) - ahora < anticipacion or dia > ultimo_dia:
                     celda["estado"] = "fuera_de_plazo"
                 else:
                     celda["estado"] = "disponible"
+                    # Si el docente hace clases a esa hora, se le avisa al reservar
+                    celda["mi_clase"] = resumen_de_clases(
+                        clases_a_la_hora(clases_mias, dia, bloque)
+                    )
 
                 fila["celdas"].append(celda)
 
         filas.append(fila)
 
-        mis_solicitudes = Paginator(
-            ReservaEspacio.objects
-            .filter(docente=request.user)
-            .select_related("bloque", "espacio")
-            .order_by("-creada", "-pk"),
-            settings.RESERVAS_POR_PAGINA,
-        ).get_page(request.GET.get("pagina"))
+    # Historial del docente, en páginas
+    mis_solicitudes = Paginator(
+        ReservaEspacio.objects
+        .filter(docente=request.user)
+        .select_related("bloque", "espacio")
+        .order_by("-creada", "-pk"),
+        settings.RESERVAS_POR_PAGINA,
+    ).get_page(request.GET.get("pagina"))
 
     return render(
         request,
@@ -233,7 +274,8 @@ def cancelar_reserva(request, pk):
 
 
 # ===== Solicitudes de reserva (administrador) =====
-# Lista filtrada por estado con conteos para las pestañas.
+# Lista filtrada por estado, con conteos y dividida en páginas (?pagina=2).
+# Las filas por página se definen en settings.RESERVAS_POR_PAGINA.
 @login_required(login_url="login")
 @rol_requerido("Administrador")
 def gestionar_reservas(request):
@@ -257,7 +299,9 @@ def gestionar_reservas(request):
     if estado == "pendiente":
         solicitudes = solicitudes.order_by("fecha", "bloque__hora_inicio")
 
-    solicitudes = list(solicitudes)
+    solicitudes = Paginator(
+        solicitudes, settings.RESERVAS_POR_PAGINA,
+    ).get_page(request.GET.get("pagina"))
     for solicitud in solicitudes:
         solicitud.docente_nombre = nombre_docente(solicitud.docente)
 
@@ -279,6 +323,7 @@ def gestionar_reservas(request):
 # ===== Aprobar y rechazar reserva (administrador) =====
 # Al aprobar, las otras solicitudes pendientes del mismo espacio, fecha y
 # bloque se rechazan automáticamente. Todo ocurre en una transacción.
+# Se vuelve a revisar el horario, porque pudo cambiar desde que se pidió.
 def _volver_a_solicitudes(request):
     estado = request.POST.get("estado_filtro", "pendiente")
     if estado not in {"pendiente", "aprobada", "rechazada", "todas"}:
@@ -309,9 +354,7 @@ def _avisar_resultado(request, reserva):
             f"No se pudo avisar por correo a {nombre_docente(reserva.docente)}: {detalle}",
         )
 
-@login_required(login_url="login")
-@require_POST
-@rol_requerido("Administrador")
+
 @login_required(login_url="login")
 @require_POST
 @rol_requerido("Administrador")
@@ -336,6 +379,21 @@ def aprobar_reserva(request, pk):
             messages.error(
                 request,
                 "Ese bloque ya fue aprobado para otro docente.",
+            )
+        elif clases := clases_a_la_hora(
+            clases_de_la_sala(reserva.espacio), reserva.fecha, reserva.bloque
+        ):
+            messages.error(
+                request,
+                f"{reserva.espacio} tiene clase a esa hora: {resumen_de_clases(clases)}.",
+            )
+        elif otra := otra_reserva_del_docente(
+            reserva.docente, reserva.fecha, reserva.bloque,
+            estados=("aprobada",), excepto=reserva.pk,
+        ):
+            messages.error(
+                request,
+                f"{nombre_docente(reserva.docente)} ya tiene aprobado {otra.espacio} a esa hora.",
             )
         else:
             ahora = timezone.now()
@@ -401,3 +459,4 @@ def rechazar_reserva(request, pk):
         _avisar_resultado(request, reserva)
 
     return _volver_a_solicitudes(request)
+# ===== Aprobar y rechazar reserva (administrador) =====

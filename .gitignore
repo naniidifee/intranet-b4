@@ -33,4 +33,7 @@ env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# --- Respaldos de la base de datos (tienen datos de usuarios) ---
+respaldos_bd/
 # ===== Archivos que NO se versionan =====

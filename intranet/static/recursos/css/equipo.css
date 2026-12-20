@@ -4,7 +4,7 @@
   color: #ffffff;
   padding: 4.5rem 1.5rem 4rem;
   text-align: center;
-  border-bottom: 4px solid #f5a800;
+  border-bottom: 4px solid var(--gold);
 }
 
 .equipo-hero-inner {
@@ -17,7 +17,7 @@
   align-items: center;
   gap: 0.4rem;
   background: rgba(245, 168, 0, 0.15);
-  color: #f5a800;
+  color: var(--gold);
   font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -87,7 +87,7 @@
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, #0f172a, #f5a800);
+  background: linear-gradient(90deg, #0f172a, var(--gold));
   opacity: 0.85;
 }
 
@@ -97,8 +97,8 @@
   height: 72px;
   border-radius: 50%;
   background: #0b192c;
-  border: 3px solid #f5a800;
-  color: #f5a800;
+  border: 3px solid var(--gold);
+  color: var(--gold);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -160,13 +160,13 @@
   height: 88px;
   margin: 0 auto 14px;
   border-radius: 50%;
-  background-color: #071936;
-  border: 3px solid #f5a800;
+  background-color: var(--navy-profundo);
+  border: 3px solid var(--gold);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  color: #f5a800;
+  color: var(--gold);
   font-size: 1.9rem;
 }
 
@@ -183,7 +183,7 @@
   position: relative;
   z-index: 1;
   margin: 0 0 4px;
-  color: #071936;
+  color: var(--navy-profundo);
 }
 
 .equipo-role {

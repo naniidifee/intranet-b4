@@ -4,8 +4,8 @@
 {% block title %}Inicio - Liceo Antonio Varas de la Barra{% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'recursos/css/especialidades.css' %}">
-  <link rel="stylesheet" href="{% static 'recursos/css/noticias.css' %}">
+  <link rel="stylesheet" href="{% static 'recursos/css/especialidades.css' %}?v=11">
+  <link rel="stylesheet" href="{% static 'recursos/css/noticias.css' %}?v=11">
 {% endblock %}
 
 {% block content %}
@@ -36,14 +36,14 @@
       </div>
       <div class="hero-logros">
         <div class="logro-card">
-          <i class="fa-solid fa-award" style="color: var(--gold);"></i>
+          <i class="icono-dorado fa-solid fa-award"></i>
           <div>
             <h4>Excelencia</h4>
             <p>Formación TP integral</p>
           </div>
         </div>
         <div class="logro-card">
-          <i class="fa-solid fa-users" style="color: var(--gold);"></i>
+          <i class="icono-dorado fa-solid fa-users"></i>
           <div>
             <h4>Comunidad</h4>
             <p>Ambiente inclusivo</p>
@@ -54,18 +54,21 @@
   </header>
 
   <!-- PLATFORMS -->
+  {# ===== Plataformas educativas ===== #}
+  {# Aún no hay dirección para estas plataformas. Cuando la tengan, cambien #}
+  {# el <span> por <a href="https://..." class="platform-card"> y quiten el <small>. #}
   <div class="platforms">
     <h2>Plataformas Educativas</h2>
     <div class="platform-cards">
-      <a href="#" class="platform-card">
+      <span class="platform-card proximamente">
         <i class="fa-solid fa-envelope"></i> Correo Institucional
-      </a>
-      <a href="#" class="platform-card">
+      <small>Próximamente</small></span>
+      <span class="platform-card proximamente">
         <i class="fa-solid fa-book"></i> Biblioteca Digital
-      </a>
-      <a href="#" class="platform-card">
+      <small>Próximamente</small></span>
+      <span class="platform-card proximamente">
         <i class="fa-solid fa-laptop-code"></i> Aprendo en Línea
-      </a>
+      <small>Próximamente</small></span>
     </div>
   </div>
 
@@ -90,9 +93,9 @@
           </div>
         </div>
         <div>
-          <div class="about-card" style="background: var(--navy); color: var(--white);">
-            <h4 style="color: var(--gold);">Proyecto Educativo</h4>
-            <p style="color: rgba(255,255,255,0.8);">Enfocados en el aprendizaje significativo, valores éticos y desarrollo de competencias profesionales de nivel medio.</p>
+          <div class="inicio-tarjeta-azul about-card">
+            <h4 class="icono-dorado">Proyecto Educativo</h4>
+            <p class="inicio-texto-claro">Enfocados en el aprendizaje significativo, valores éticos y desarrollo de competencias profesionales de nivel medio.</p>
           </div>
         </div>
       </div>
@@ -100,12 +103,12 @@
   </section>
 
   <!-- SPECIALTIES -->
-  <section id="especialidades" style="padding: 5rem 0; background: #f8fafc;">
+  <section class="inicio-especialidades" id="especialidades">
     <div class="liceo-specs-wrapper">
-      <div style="text-align: center; margin-bottom: 2.5rem;">
+      <div class="inicio-encabezado">
         <span class="section-label">Formación Académica</span>
-        <h2 class="section-title" style="margin-bottom: 0.5rem;">Nuestras Especialidades</h2>
-        <p class="section-desc" style="margin: 0 auto;">Explora las carreras técnicas de nivel medio orientadas al desarrollo profesional y productivo de nuestra región.</p>
+        <h2 class="inicio-titulo section-title">Nuestras Especialidades</h2>
+        <p class="inicio-descripcion section-desc">Explora las carreras técnicas de nivel medio orientadas al desarrollo profesional y productivo de nuestra región.</p>
       </div>
 
       <div class="liceo-specs-grid-box">
@@ -124,8 +127,8 @@
             <span class="liceo-tag-nivel">Técnico de Nivel Medio</span>
           </div>
           <div class="liceo-card-footer">
-            <span class="liceo-jornada"><i class="fa-solid fa-sun" style="color: #f5a800;"></i> Diurna</span>
-            <a href="{% url 'especialidad_detail' slug='administracion' %}" class="liceo-ver-mas">Ver detalles <i class="fa-solid fa-chevron-right" style="font-size: 0.7rem;"></i></a>
+            <span class="liceo-jornada"><i class="icono-sol fa-solid fa-sun"></i> Diurna</span>
+            <a href="{% url 'especialidad_detail' slug='administracion' %}" class="liceo-ver-mas">Ver detalles <i class="icono-flecha fa-solid fa-chevron-right"></i></a>
           </div>
         </div>
 
@@ -143,8 +146,8 @@
             <span class="liceo-tag-nivel">Técnico de Nivel Medio</span>
           </div>
           <div class="liceo-card-footer">
-            <span class="liceo-jornada"><i class="fa-solid fa-sun" style="color: #f5a800;"></i> Diurna</span>
-            <a href="{% url 'especialidad_detail' slug='electronica' %}" class="liceo-ver-mas">Ver detalles <i class="fa-solid fa-chevron-right" style="font-size: 0.7rem;"></i></a>
+            <span class="liceo-jornada"><i class="icono-sol fa-solid fa-sun"></i> Diurna</span>
+            <a href="{% url 'especialidad_detail' slug='electronica' %}" class="liceo-ver-mas">Ver detalles <i class="icono-flecha fa-solid fa-chevron-right"></i></a>
           </div>
         </div>
 
@@ -162,8 +165,8 @@
             <span class="liceo-tag-nivel">Técnico de Nivel Medio</span>
           </div>
           <div class="liceo-card-footer">
-            <span class="liceo-jornada"><i class="fa-solid fa-sun" style="color: #f5a800;"></i> Diurna</span>
-            <a href="{% url 'especialidad_detail' slug='programacion' %}" class="liceo-ver-mas">Ver detalles <i class="fa-solid fa-chevron-right" style="font-size: 0.7rem;"></i></a>
+            <span class="liceo-jornada"><i class="icono-sol fa-solid fa-sun"></i> Diurna</span>
+            <a href="{% url 'especialidad_detail' slug='programacion' %}" class="liceo-ver-mas">Ver detalles <i class="icono-flecha fa-solid fa-chevron-right"></i></a>
           </div>
         </div>
 
@@ -181,8 +184,8 @@
             <span class="liceo-tag-nivel">Técnico de Nivel Medio</span>
           </div>
           <div class="liceo-card-footer">
-            <span class="liceo-jornada"><i class="fa-solid fa-sun" style="color: #f5a800;"></i> Diurna</span>
-            <a href="{% url 'especialidad_detail' slug='electricidad' %}" class="liceo-ver-mas">Ver detalles <i class="fa-solid fa-chevron-right" style="font-size: 0.7rem;"></i></a>
+            <span class="liceo-jornada"><i class="icono-sol fa-solid fa-sun"></i> Diurna</span>
+            <a href="{% url 'especialidad_detail' slug='electricidad' %}" class="liceo-ver-mas">Ver detalles <i class="icono-flecha fa-solid fa-chevron-right"></i></a>
           </div>
         </div>
 
@@ -200,8 +203,8 @@
             <span class="liceo-tag-nivel">Técnico de Nivel Medio</span>
           </div>
           <div class="liceo-card-footer">
-            <span class="liceo-jornada"><i class="fa-solid fa-sun" style="color: #f5a800;"></i> Diurna</span>
-            <a href="{% url 'especialidad_detail' slug='gastronomia' %}" class="liceo-ver-mas">Ver detalles <i class="fa-solid fa-chevron-right" style="font-size: 0.7rem;"></i></a>
+            <span class="liceo-jornada"><i class="icono-sol fa-solid fa-sun"></i> Diurna</span>
+            <a href="{% url 'especialidad_detail' slug='gastronomia' %}" class="liceo-ver-mas">Ver detalles <i class="icono-flecha fa-solid fa-chevron-right"></i></a>
           </div>
         </div>
 
@@ -219,8 +222,8 @@
             <span class="liceo-tag-nivel">Técnico de Nivel Medio</span>
           </div>
           <div class="liceo-card-footer">
-            <span class="liceo-jornada"><i class="fa-solid fa-sun" style="color: #f5a800;"></i> Diurna</span>
-            <a href="{% url 'especialidad_detail' slug='turismo' %}" class="liceo-ver-mas">Ver detalles <i class="fa-solid fa-chevron-right" style="font-size: 0.7rem;"></i></a>
+            <span class="liceo-jornada"><i class="icono-sol fa-solid fa-sun"></i> Diurna</span>
+            <a href="{% url 'especialidad_detail' slug='turismo' %}" class="liceo-ver-mas">Ver detalles <i class="icono-flecha fa-solid fa-chevron-right"></i></a>
           </div>
         </div>
 

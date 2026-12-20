@@ -39,6 +39,10 @@ def home(request):
 
 
 
+# ===== Iniciar sesión =====
+# 1. authenticate() revisa el RUT y la contraseña (django-axes cuenta los fallos).
+# 2. login() abre la sesión y avisar_al_entrar() prepara las notificaciones.
+# 3. Se envía al usuario a su portal o a la página que quería abrir (?next=).
 def intranet_login(request):
     # Solo se respeta ?next= si apunta a este mismo sitio
     destino = request.POST.get("next") or request.GET.get("next", "")
@@ -71,6 +75,8 @@ def intranet_login(request):
             messages.error(request, 'Credenciales incorrectas. Verifique su usuario y contraseña.')
 
     return render(request, 'usuarios/login.html', {"next": destino})
+# ===== Iniciar sesión =====
+
 
 @require_POST
 def cerrar_sesion(request):
@@ -94,6 +100,8 @@ def especialidad_detail(request, slug):
     return render(request, 'intranet/especialidades.html', context)
 
 
+# ===== Portal según el rol =====
+# Todos llegan aquí al entrar, y la vista los envía a la pantalla de su rol.
 @login_required(login_url="login")
 def intranet_dashboard(request):
     if request.user.is_superuser:
@@ -115,6 +123,7 @@ def intranet_dashboard(request):
 
     messages.info(request, "La pantalla de tu rol aún está en preparación.")
     return redirect("home")
+# ===== Portal según el rol =====
 
 
 def portal_noticias(request):

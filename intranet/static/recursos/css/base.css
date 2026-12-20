@@ -1,0 +1,96 @@
+/* ===== CSS base =====
+   Se carga primero en todas las páginas (intranet/base.html). Tiene lo que
+   comparten: colores, texto, barra de desplazamiento y ventanas emergentes.
+   Para cambiar un color en todo el sitio, se cambia aquí una sola vez. */
+
+/* ===== Variables =====
+   Se usan así:  color: var(--gold); */
+:root {
+    --gold: #f5a800;          /* dorado del liceo */
+    --gold2: #ffc107;
+    --navy: #0f2557;          /* azules, del más claro al más oscuro */
+    --navy2: #1a3a8f;
+    --navy-texto: #102b4e;    /* títulos de los portales */
+    --navy-profundo: #071936; /* fondo de menús */
+    --dark: #0a1628;
+    --gray: #f3f4f6;
+    --text: #374151;
+    --white: #ffffff;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(10, 22, 40, .15);
+}
+/* ===== Variables ===== */
+
+/* ===== Estilos generales =====
+   Quita los márgenes que cada navegador pone por su cuenta. */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    overflow-x: hidden;
+    background: var(--white);
+    color: var(--text);
+    font-family: 'Poppins', sans-serif;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--gray); }
+::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--navy2); }
+/* ===== Estilos generales ===== */
+
+/* ===== Ventanas emergentes (<dialog>) =====
+   El navegador las centra con margin: auto, pero la regla de arriba lo
+   cambia a 0 y quedaban pegadas en la esquina. Aquí se devuelve. */
+dialog {
+    margin: auto;
+}
+/* ===== Ventanas emergentes (<dialog>) ===== */
+
+/* ===== Páginas de error (403 y 404) ===== */
+.pagina-error {
+    max-width: 34rem;
+    margin: 5rem auto;
+    padding: 1rem;
+    text-align: center;
+}
+
+.pagina-error strong { color: var(--gold); font-size: 4rem; line-height: 1; }
+.pagina-error h1 { margin: 0.5rem 0; color: var(--navy-texto); font-size: 1.6rem; }
+
+.pagina-error a {
+    display: inline-block;
+    margin-top: 1.5rem;
+    padding: 0.7rem 1.4rem;
+    border-radius: 10px;
+    background: var(--navy);
+    color: var(--white);
+    font-weight: 600;
+    text-decoration: none;
+}
+/* ===== Páginas de error (403 y 404) ===== */
+
+/* ===== Enlaces que todavía no tienen destino ===== */
+.proximamente {
+    opacity: 0.65;
+    pointer-events: none; /* no reacciona al pasar el mouse */
+}
+
+.proximamente small { font-weight: 400; }
+/* ===== Enlaces que todavía no tienen destino ===== */
+
+/* ===== Acceso bloqueado (5 intentos fallidos) ===== */
+.acceso-bloqueado {
+    max-width: 32rem;
+    margin: 4rem auto;
+    padding: 1rem;
+    text-align: center;
+}
+/* ===== Acceso bloqueado (5 intentos fallidos) ===== */
+/* ===== CSS base ===== */

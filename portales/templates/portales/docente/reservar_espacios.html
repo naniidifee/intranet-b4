@@ -45,6 +45,7 @@
     <div class="reservas-leyenda">
         <span><i class="disponible"></i> Disponible</span>
         <span><i class="reservado"></i> Ocupado por otro docente</span>
+        <span><i class="con-clase"></i> En clases</span>
         <span><i class="pendiente"></i> Mi solicitud pendiente (clic para cancelar)</span>
         <span><i class="mi-reserva"></i> Mi reserva aprobada (clic para cancelar)</span>
     </div>
@@ -78,9 +79,23 @@
                                                     class="reserva-disponible"
                                                     data-fecha="{{ celda.fecha|date:'Y-m-d' }}"
                                                     data-bloque="{{ fila.id }}"
+                                                    data-clase="{{ celda.mi_clase }}"
                                                     data-resumen="{{ celda.resumen }} · {{ fila.inicio|time:'H:i' }}–{{ fila.fin|time:'H:i' }}">
                                                 ＋<small>Reservar</small>
                                             </button>
+
+                                        {# El espacio tiene una clase del horario a esa hora #}
+                                        {% elif celda.estado == "con_clase" %}
+                                            <div class="reserva-con-clase" title="{{ celda.detalle }}">
+                                                En clases
+                                                <small>{{ celda.detalle|truncatechars:30 }}</small>
+                                            </div>
+
+                                        {# El docente ya reservó otro espacio a esa hora #}
+                                        {% elif celda.estado == "otra_reserva" %}
+                                            <div class="reserva-pasado">
+                                                Ya reservaste<br>{{ celda.detalle }}
+                                            </div>
 
                                         {% elif celda.estado == "ocupado" %}
                                             <div class="reserva-ocupado">
@@ -173,6 +188,12 @@
             <input type="hidden" name="fecha" id="dialogo-fecha">
             <input type="hidden" name="bloque" id="dialogo-bloque">
 
+            {# Solo aparece si el docente hace clases a esa hora #}
+            <p class="reserva-dialogo-aviso" id="dialogo-aviso" hidden>
+                A esta hora tienes clase con <strong id="dialogo-clase"></strong>.
+                La reserva quedará para esa clase.
+            </p>
+
             <label for="dialogo-motivo">Motivo o curso</label>
             <input type="text" id="dialogo-motivo" name="motivo" maxlength="150" required
                    placeholder="Ejemplo: Clase de Lenguaje 2° A">
@@ -201,6 +222,8 @@
             document.getElementById("dialogo-bloque").value = boton.dataset.bloque;
             document.getElementById("dialogo-resumen").textContent = boton.dataset.resumen;
             document.getElementById("dialogo-motivo").value = "";
+            document.getElementById("dialogo-clase").textContent = boton.dataset.clase;
+            document.getElementById("dialogo-aviso").hidden = !boton.dataset.clase;
             dialogo.showModal();
             document.getElementById("dialogo-motivo").focus();
         });

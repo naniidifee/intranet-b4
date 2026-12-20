@@ -13,7 +13,7 @@
 .portal-admin-menu {
     padding: 1.4rem;
     border-radius: 0.85rem;
-    background: #102b4e;
+    background: var(--navy-texto);
     color: #ffffff;
 }
 
@@ -53,7 +53,7 @@
 .portal-admin-menu a:hover,
 .portal-admin-menu a:focus {
     background: #c99a2e;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 .portal-admin-menu a i {
@@ -68,7 +68,7 @@
 
 .portal-admin-contenido > h1 {
     margin-bottom: 0.4rem;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 
 .portal-admin-contenido > p {
@@ -89,12 +89,12 @@
 }
 
 .portal-admin-tarjeta > i {
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: 1.7rem;
 }
 
 .portal-admin-tarjeta h2 {
-    color: #102b4e;
+    color: var(--navy-texto);
     font-size: 1.1rem;
 }
 
@@ -115,7 +115,7 @@
 }
 .portal-admin-menu a.activo {
     background: #c99a2e;
-    color: #102b4e;
+    color: var(--navy-texto);
 }
 /* Diseño general del portal de Administración */
 .portal-admin-general {
@@ -138,7 +138,7 @@
     width: 222px;
     overflow-y: auto;
     border-radius: 18px;
-    background: linear-gradient(180deg, #0a1628, #102b5c);
+    background: linear-gradient(180deg, var(--dark), #102b5c);
 }
 
 .portal-admin-general .admin-menu-marca {
@@ -199,8 +199,8 @@
     flex-shrink: 0;
     place-items: center;
     border-radius: 50%;
-    background: #f5a800;
-    color: #0a1628;
+    background: var(--gold);
+    color: var(--dark);
 }
 
 .portal-admin-general .portal-admin-contenido {
@@ -328,7 +328,7 @@
 }
 
 .portal-admin-general .admin-identidad .admin-avatar i {
-    color: #0a1628;
+    color: var(--dark);
     font-size: 1rem;
     line-height: 1;
 }
@@ -629,8 +629,8 @@
 }
 
 .admin-aviso-acciones .admin-aviso-enviar {
-    border-color: #f5a800;
-    background: #f5a800;
+    border-color: var(--gold);
+    background: var(--gold);
 }
 
 .admin-avisos-vacio {
@@ -688,14 +688,14 @@
 }
 
 .portal-admin-general .portal-admin-menu a:not(.admin-menu-marca) i {
-    color: #f5a800;
+    color: var(--gold);
 }
 
 .portal-admin-general .portal-admin-menu a:not(.admin-menu-marca):hover,
 .portal-admin-general .portal-admin-menu a.activo {
-    border-right-color: #f5a800;
+    border-right-color: var(--gold);
     background: rgb(255 255 255 / 10%);
-    color: #f5a800;
+    color: var(--gold);
 }
 .portal-admin-general .portal-cerrar-sesion {
     padding: 0.65rem 0.5rem;
@@ -708,7 +708,7 @@
 
 .portal-admin-general .portal-cerrar-sesion:hover {
     background: rgb(255 255 255 / 10%);
-    color: #f5a800;
+    color: var(--gold);
 }
 
 .portal-admin-general .portal-admin-etiqueta {
@@ -738,14 +738,14 @@
 }
 
 .portal-admin-utp .portal-admin-menu a:not(.utp-menu-marca) i {
-    color: #f5a800;
+    color: var(--gold);
 }
 
 .portal-admin-utp .portal-admin-menu a.activo,
 .portal-admin-utp .portal-admin-menu a:not(.utp-menu-marca):hover {
-    border-right-color: #f5a800;
+    border-right-color: var(--gold);
     background: rgb(255 255 255 / 10%);
-    color: #f5a800;
+    color: var(--gold);
 }
 .admin-reserva-item {
     display: flex;
@@ -851,7 +851,7 @@
     padding: 0.65rem 0.85rem;
     border-radius: 0.5rem;
     background: #c99a2e;
-    color: #102b4e;
+    color: var(--navy-texto);
     font-weight: 600;
     text-decoration: none;
 }
@@ -1195,7 +1195,7 @@
 
 .admin-modulo-cabecera h2 {
     margin: 0 0 0.25rem;
-    color: #071936;
+    color: var(--navy-profundo);
     font-size: 1.45rem;
 }
 
@@ -1222,7 +1222,7 @@
 
 .admin-tarjeta h3 {
     margin: 0 0 1rem;
-    color: #071936;
+    color: var(--navy-profundo);
     font-size: 1.08rem;
 }
 
@@ -1247,7 +1247,7 @@
 .campo-grupo label {
     font-size: 0.84rem;
     font-weight: 600;
-    color: #071936;
+    color: var(--navy-profundo);
 }
 
 .campo-grupo input,
@@ -1269,7 +1269,7 @@
 .campo-grupo textarea:focus,
 .admin-filtro-form select:focus {
     outline: none;
-    border-color: #071936;
+    border-color: var(--navy-profundo);
     box-shadow: 0 0 0 3px rgba(245, 168, 0, 0.25);
 }
 
@@ -1289,7 +1289,7 @@
 }
 
 .btn-admin-primario {
-    background: #071936;
+    background: var(--navy-profundo);
     color: #ffffff;
 }
 
@@ -1299,8 +1299,8 @@
 }
 
 .btn-admin-secundario {
-    background: #f5a800;
-    color: #071936;
+    background: var(--gold);
+    color: var(--navy-profundo);
 }
 
 .btn-admin-secundario:hover {
@@ -1327,7 +1327,7 @@
 
 .admin-tabla th {
     background: #f8fafc;
-    color: #071936;
+    color: var(--navy-profundo);
     font-weight: 700;
 }
 
@@ -1338,7 +1338,7 @@
     font-size: 0.75rem;
     font-weight: 700;
     background: rgba(245, 168, 0, 0.18);
-    color: #071936;
+    color: var(--navy-profundo);
 }
 
 .admin-lista-cards {
@@ -1364,7 +1364,7 @@
 
 .admin-item-card h4 {
     margin: 0 0 0.3rem;
-    color: #071936;
+    color: var(--navy-profundo);
 }
 
 .admin-item-card p {
@@ -1388,7 +1388,7 @@
 .admin-filtro-form label {
     font-size: 0.85rem;
     font-weight: 600;
-    color: #071936;
+    color: var(--navy-profundo);
     white-space: nowrap;
 }
 

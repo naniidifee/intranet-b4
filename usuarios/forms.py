@@ -18,7 +18,36 @@ ROLES = [
 ]
 
 
+# ===== Nombre del docente en el horario =====
+# Lista con los nombres e iniciales guardados en el horario. Se usa al crear y
+# al editar un usuario. Devuelve un solo texto: "CASTILLO, CRISSELL / CC".
+class NombresHorarioField(forms.MultipleChoiceField):
+    def __init__(self, **kwargs):
+        kwargs.setdefault("required", False)
+        kwargs.setdefault("label", "Nombre en el horario (docentes)")
+        kwargs.setdefault("widget", forms.SelectMultiple(attrs={
+            "data-desplegable": "",
+            "data-vacio": "Selecciona un nombre del horario",
+            "data-agregar": "Agregar otro nombre o iniciales",
+        }))
+        super().__init__(**kwargs)
+
+    def cargar(self, perfil_docente):
+        """Ofrece los nombres que no ha elegido otro docente."""
+        self.choices = [
+            (nombre, nombre) for nombre in nombres_disponibles(perfil_docente)
+        ]
+
+    def clean(self, value):
+        nombres = " / ".join(super().clean(value))
+        if len(nombres) > 200:
+            raise ValidationError("Elegiste demasiados nombres.")
+        return nombres
+# ===== Nombre del docente en el horario =====
+
+
 class CrearUsuarioForm(UserCreationForm):
+    field_order = ("username", "nombre_completo", "email", "rol", "curso", "nombres_horario")
     nombre_completo = forms.CharField(
         max_length=25,
         label="Nombre completo",
@@ -29,6 +58,9 @@ class CrearUsuarioForm(UserCreationForm):
         label="Rol",
     )
     curso = CursoField(required=False)
+    nombres_horario = NombresHorarioField(
+        help_text="Elige cómo aparece en el horario para asociarle sus clases.",
+    )
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -36,6 +68,7 @@ class CrearUsuarioForm(UserCreationForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["nombres_horario"].cargar(perfil())
         self.fields["username"].label = "RUT (será el usuario de acceso)"
         self.fields["username"].help_text = (
             "Ingresa el RUT sin puntos y con guion. Ejemplo: 12345678-5."
@@ -97,10 +130,16 @@ class CrearUsuarioForm(UserCreationForm):
                     if rol_nombre == "Estudiante"
                     else None
                 ),
+                nombres_horario=(
+                    self.cleaned_data["nombres_horario"]
+                    if rol_nombre == "Docente"
+                    else ""
+                ),
                 rol=rol,
             )
 
-            # M5: si el horario ya tiene clases con su nombre, se le asocian
+            # M5: se le asocian las clases de los nombres elegidos y las que
+            # tengan su mismo nombre completo
             if rol_nombre == "Docente":
                 asociar_clases(usuario)
 
@@ -152,19 +191,13 @@ class SolicitudRecuperacionForm(forms.ModelForm):
 # guardado está inactivo, igual aparece para no perderlo.
 # Para los docentes, "Nombre en el horario" ofrece los nombres e iniciales que
 # están guardados en el horario; con eso se le asocian todas sus clases.
+# "editor" es quien está usando el formulario: nadie puede cambiar su propio
+# rol, así el administrador no pierde el acceso por error.
 class EditarPerfilUsuarioForm(forms.ModelForm):
     email = forms.EmailField(required=False, label="Correo")
     field_order = ("nombre_completo", "email", "rol", "curso", "nombres_horario")
     curso = CursoField(required=False)
-    nombres_horario = forms.MultipleChoiceField(
-        required=False,
-        label="Nombre en el horario (docentes)",
-        widget=forms.SelectMultiple(attrs={
-            "data-desplegable": "",
-            "data-vacio": "Selecciona un nombre del horario",
-            "data-agregar": "Agregar otro nombre o iniciales",
-        }),
-    )
+    nombres_horario = NombresHorarioField()
 
     class Meta:
         model = perfil
@@ -174,27 +207,24 @@ class EditarPerfilUsuarioForm(forms.ModelForm):
             "rol": "Rol",
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, editor=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # Con disabled=True Django ignora el valor que llegue del navegador,
+        # aunque alguien modifique la página para enviarlo.
+        if editor and editor.pk == self.instance.usuario_id:
+            self.fields["rol"].disabled = True
+            self.fields["rol"].help_text = "No puedes cambiar tu propio rol."
         self.initial["email"] = self.instance.usuario.email
         if self.instance.curso:
             self.initial["curso"] = self.instance.curso
             self.fields["curso"].incluir(self.instance.curso)
 
-        self.fields["nombres_horario"].choices = [
-            (nombre, nombre) for nombre in nombres_disponibles(self.instance)
-        ]
+        self.fields["nombres_horario"].cargar(self.instance)
         self.initial["nombres_horario"] = [
             nombre for nombre in self.instance.nombres_horario.split(" / ") if nombre
         ]
         # Se guarda antes de validar, porque al validar cambia self.instance
         self.claves_antes = claves_del_docente(self.instance.usuario)
-
-    def clean_nombres_horario(self):
-        nombres = " / ".join(self.cleaned_data["nombres_horario"])
-        if len(nombres) > 200:
-            raise ValidationError("Elegiste demasiados nombres.")
-        return nombres
 
     def clean_nombre_completo(self):
         return validar_nombre(self.cleaned_data["nombre_completo"])
@@ -216,7 +246,9 @@ class EditarPerfilUsuarioForm(forms.ModelForm):
         if rol and rol.nombre == "Estudiante" and not datos.get("curso"):
             self.add_error("curso", "Indica el curso del estudiante.")
         elif rol and rol.nombre != "Estudiante":
-            datos["curso"] = ""
+            datos["curso"] = None  # es un modelo Curso (M5), no un texto
+        if rol and rol.nombre != "Docente":
+            datos["nombres_horario"] = ""
         return datos
 
     @transaction.atomic

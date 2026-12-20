@@ -26,7 +26,7 @@
 .liceo-spec-card:hover {
   transform: translateY(-8px) !important;
   box-shadow: 0 20px 40px rgba(15, 37, 87, 0.1) !important;
-  border-color: #f5a800 !important;
+  border-color: var(--gold) !important;
 }
 
 .liceo-card-header {
@@ -37,8 +37,8 @@
   color: #ffffff !important;
 }
 
-.liceo-card-header.navy { background: linear-gradient(135deg, #0f2557 0%, #1a3a8f 100%) !important; }
-.liceo-card-header.gold { background: linear-gradient(135deg, #b37d00 0%, #f5a800 100%) !important; color: #0a1628 !important; }
+.liceo-card-header.navy { background: linear-gradient(135deg, #0f2557 0%, var(--navy2) 100%) !important; }
+.liceo-card-header.gold { background: linear-gradient(135deg, #b37d00 0%, var(--gold) 100%) !important; color: var(--dark) !important; }
 .liceo-card-header.teal { background: linear-gradient(135deg, #065f46 0%, #047857 100%) !important; }
 
 .liceo-header-title {
@@ -119,13 +119,13 @@
 }
 
 .liceo-ver-mas:hover {
-  color: #f5a800 !important;
+  color: var(--gold) !important;
 }
 
 
 /* ── 2. ESTILOS DE LA PÁGINA DE DETALLE (ESPECIALIDADES.HTML) ── */
 .spec-detail-hero {
-  background: linear-gradient(135deg, #0a1628 0%, #0f2557 100%);
+  background: linear-gradient(135deg, var(--dark) 0%, #0f2557 100%);
   color: #ffffff;
   padding: 3.5rem 2rem;
   text-align: center;
@@ -133,7 +133,7 @@
 
 .spec-detail-badge {
   background: rgba(245, 168, 0, 0.15);
-  color: #f5a800;
+  color: var(--gold);
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -181,7 +181,7 @@
   width: 80px;
   height: 80px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #0f2557 0%, #1a3a8f 100%);
+  background: linear-gradient(135deg, #0f2557 0%, var(--navy2) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,7 +190,7 @@
 
 .spec-main-icon i {
   font-size: 2.5rem;
-  color: #f5a800;
+  color: var(--gold);
 }
 
 .spec-main-info h3 {
@@ -232,7 +232,7 @@
 }
 
 .spec-info-box h3 i {
-  color: #f5a800;
+  color: var(--gold);
 }
 
 .spec-info-box p, 
@@ -257,7 +257,7 @@
 .spec-info-box ul li span {
   position: absolute;
   left: 0;
-  color: #f5a800;
+  color: var(--gold);
   font-weight: bold;
 }
 
@@ -282,8 +282,8 @@
 }
 
 .spec-back-btn:hover {
-  background: #f5a800;
-  color: #0a1628;
+  background: var(--gold);
+  color: var(--dark);
   transform: translateY(-2px);
 }
 
@@ -471,3 +471,99 @@
   }
 }
 
+/* ===== Página de una especialidad =====
+   Antes eran atributos style="" dentro del HTML. */
+.especialidad-portada {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #0f172a;
+    padding: 2.5rem 0;
+    border-radius: 8px 8px 0 0;
+}
+
+.especialidad-icono {
+    font-size: 3rem;
+    color: var(--gold);
+}
+
+.especialidad-malla {
+    margin-top: 2rem;
+    text-align: center;
+    background: #f8fafc;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
+}
+
+.especialidad-malla-texto {
+    margin-bottom: 0.75rem;
+    font-size: 0.95rem;
+    color: #334155;
+    font-weight: 500;
+}
+
+.especialidad-malla-boton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: #070d17;
+    color: #ffffff;
+    padding: 0.65rem 1.4rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+
+.especialidad-malla-icono {
+    color: #ef4444;
+    font-size: 1.2rem;
+}
+/* ===== Página de una especialidad ===== */
+
+/* ===== Página de inicio =====
+   Antes eran atributos style="" dentro del HTML. Algunas reglas nombran
+   también al elemento o a su contenedor (section.x, .about-card .x) para
+   ganarle a las reglas generales de styles.css, que se aplican primero. */
+.icono-dorado,
+.about-card .icono-dorado {
+    color: var(--gold);
+}
+
+.about-card.inicio-tarjeta-azul {
+    background: var(--navy);
+    color: var(--white);
+}
+
+.about-card .inicio-texto-claro {
+    color: rgba(255,255,255,0.8);
+}
+
+section.inicio-especialidades {
+    padding: 5rem 0;
+    background: #f8fafc;
+}
+
+.inicio-encabezado {
+    text-align: center;
+    margin-bottom: 2.5rem;
+}
+
+h2.section-title.inicio-titulo {
+    margin-bottom: 0.5rem;
+}
+
+.section-desc.inicio-descripcion {
+    margin: 0 auto;
+}
+
+.icono-sol {
+    color: var(--gold);
+}
+
+.icono-flecha {
+    font-size: 0.7rem;
+}
+/* ===== Página de inicio ===== */
