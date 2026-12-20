@@ -91,3 +91,31 @@ Este documento detalla la correspondencia técnica y funcional entre los compone
 | **SCRUM-33** | **HU29: Generación de planilla diaria de control de salidas** | `control_salidas` (`admin_control_salidas.html`) | Registro diario e impresión de salidas de estudiantes, docentes o funcionarios. | 🔄 In Progress |
 
 ---
+
+## Convención de Commits
+
+Para mantener un historial de cambios organizado y facilitar el seguimiento del desarrollo del proyecto, se establece una convención para los mensajes de commits utilizando el formato:
+
+`tipo: descripción breve del cambio`
+
+### Tipos de commits utilizados
+
+| Tipo | Descripción |
+| :--- | :--- |
+| `feat` | Incorporación de nuevas funcionalidades. |
+| `fix` | Corrección de errores o problemas. |
+| `style` | Cambios visuales o de formato que no afectan la lógica. |
+| `refactor` | Mejoras en la estructura del código sin cambiar su comportamiento. |
+| `docs` | Cambios en la documentación del proyecto. |
+| `test` | Incorporación o modificación de pruebas. |
+
+### Ejemplos
+
+```bash
+git commit -m "feat: agrega paginacion a noticias"
+git commit -m "fix: corrige visualizacion de talleres"
+git commit -m "style: centraliza estilos CSS"
+git commit -m "docs: actualiza archivo README"
+```
+
+Esta convención permite identificar rápidamente el propósito de cada cambio, mantener un historial claro y facilitar el trabajo colaborativo del equipo de desarrollo.
