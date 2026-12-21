@@ -2850,11 +2850,21 @@ footer {
     background: var(--navy2);
 }
 
-.formulario-recuperacion > a {
-    display: inline-block;
-    margin-top: 0.5rem;
-    color: var(--navy-texto);
-    font-weight: 600;
+/* Enlace con aspecto de botón: aparece cuando el enlace del correo venció */
+.formulario-recuperacion > .boton-recuperacion {
+    display: block;
+    margin-top: 1.2rem;
+    padding: 0.8rem 1rem;
+    border-radius: 9px;
+    background: var(--navy-texto);
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
+.formulario-recuperacion > .boton-recuperacion:hover {
+    background: var(--navy2);
 }
 
 @media (max-width: 600px) {

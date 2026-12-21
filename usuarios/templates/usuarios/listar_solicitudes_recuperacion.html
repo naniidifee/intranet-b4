@@ -28,35 +28,34 @@
                             <td>{{ solicitud.rut }}</td>
                             <td>{{ solicitud.nombre_completo }}</td>
                             <td>{{ solicitud.curso|default:"—" }}</td>
-                            <td>{{ solicitud.get_estado_display }}</td>
+                            <td><span class="reserva-estado {{ solicitud.estado }}">{{ solicitud.get_estado_display }}</span></td>
                             <td>
+                                {# ===== Aprobar o rechazar ===== #}
+                                {# Un solo formulario: el botón presionado envía accion=aprobar o #}
+                                {# accion=rechazar. La casilla es obligatoria solo para aprobar; #}
+                                {# formnovalidate permite rechazar sin marcarla. #}
                                 {% if solicitud.estado == "pendiente" %}
-                                    <form
-                                        method="post"
-                                        action="{% url 'resolver_solicitud_recuperacion' solicitud.id %}"
-                                    >
+                                    <form class="recuperacion-acciones"
+                                          method="post"
+                                          action="{% url 'resolver_solicitud_recuperacion' solicitud.id %}">
                                         {% csrf_token %}
                                         <label>
                                             <input type="checkbox" name="confirmacion" value="si" required>
                                             Verifiqué la identidad y el correo
                                         </label>
-                                        <button type="submit" name="accion" value="aprobar">
-                                            Aprobar
-                                        </button>
-                                    </form>
-
-                                    <form
-                                        method="post"
-                                        action="{% url 'resolver_solicitud_recuperacion' solicitud.id %}"
-                                    >
-                                        {% csrf_token %}
-                                        <button type="submit" name="accion" value="rechazar">
-                                            Rechazar
-                                        </button>
+                                        <div class="recuperacion-botones">
+                                            <button type="submit" name="accion" value="aprobar" class="aprobar">
+                                                <i class="fa-solid fa-check" aria-hidden="true"></i> Aprobar
+                                            </button>
+                                            <button type="submit" name="accion" value="rechazar" class="rechazar" formnovalidate>
+                                                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Rechazar
+                                            </button>
+                                        </div>
                                     </form>
                                 {% else %}
-                                    Revisada
+                                    <span class="recuperacion-revisada">Revisada</span>
                                 {% endif %}
+                                {# ===== Aprobar o rechazar ===== #}
                             </td>
                         </tr>
                     {% endfor %}
